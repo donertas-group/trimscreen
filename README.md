@@ -84,10 +84,95 @@ nextflow run trimscreen \
     -params-file <INPUT_DIR>/params.yaml \
     --metadata <INPUT_DIR>/metadata.tsv
 ```
+## Trimscreen-specific parameters
+# General
+    `publish_all_runs`:         default = false
+    `subset_samples`:           default  = null
+        
+# Screening parameters
+    `minimum_overlap`:           default = 20
+    `screen_interval`:          default = 10
+    `trunclenf_range`:           default = null
+    `trunclenr_range`:           default = null
+    `add_quality_based_trimming`:default = true  
+    `compare_rarefied_runs`:     default = true
+    
+# Controlling subworkflows
+    `enable_filter`:              default = false
+    `skip_trim_screening`:        default = false
+    `skip_run_comparison`:        default = false
 
 
+## Quick test
+To test that `trimscreen` is running correctly, let's run a quick test:
+```bash
+mkdir test
+mkdir test/input
+cd test/input
+```
 
+Download sequence data from two samples in Schirmer et al. 2015
+```bash
+for srr in ERR777734 ERR777735
+do
+        # 1) Download the SRA file
+        prefetch $srr
 
+        # 2) Convert to FASTQ (for paired-end, split into two files)
+        fasterq-dump --split-files $srr
+
+        # gzip files
+        gzip "${srr}_1.fastq"
+        gzip "${srr}_2.fastq"
+
+done
+```
+
+Then complete and save the samplesheet:
+```csv
+sampleID,forwardReads,reverseReads
+metaID_82,<full_path>/test/input/ERR777734_1.fastq.gz,<full_path>/test/input/ERR777734_2.fastq.gz
+metaID_83,<full_path>/test/input/ERR777735_1.fastq.gz,<full_path>/test/input/ERR777735_2.fastq.gz
+```
+
+Save the parameter file:
+```yaml
+enable_filter: false
+classification_bbduk: true
+validation_blastn: true
+fasta_blastn:
+fasta_bbduk:
+
+screen_interval: 20
+marker_size_min: 230
+
+skip_cutadapt: true
+
+min_len_asv: 230
+max_len_asv: 300
+
+publish_all_runs: true
+```
+
+Save the metadata file:
+```csv
+sampleID,condition,replicated,bio_sample,mock
+metaID_82,sample,TRUE,MB,MB
+metaID_83,sample,TRUE,MB,MB
+```
+
+Change to the directory where trimscreen is located and run:
+```bash
+    nextflow -log "test/log" \
+        run donertas-group-trimscreen \
+        -w "test/work" \
+        --outdir "test/output" \
+        --input "test/input/samplesheet.csv" \
+        -profile apptainer \
+        -params-file "test/input/params.yaml" \
+        --metadata test/input/metadata.csv
+
+```
 
 
 
