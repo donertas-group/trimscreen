@@ -14,118 +14,7 @@ if (params.metadata) {
     ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
 } else { ch_metadata = Channel.empty() }
 
-/*
-if (params.classifier) {
-    ch_qiime_classifier = Channel.fromPath("${params.classifier}", checkIfExists: true)
-} else { ch_qiime_classifier = Channel.empty() }
 
-if (params.sidle_ref_tax_custom) {
-    if ("${params.sidle_ref_tax_custom}".contains(",")) {
-        sidle_ref_paths = "${params.sidle_ref_tax_custom}".split(",")
-        if (sidle_ref_paths.length != 3) {
-            error "--sidle_ref_tax_custom exately three filepaths separated by a comma (fasta, aligned fasta, taxonomy). Please review input."
-        }
-        ch_sidle_ref_taxonomy = Channel.fromPath( Arrays.asList(sidle_ref_paths), checkIfExists: true )
-    } else {
-        error "--sidle_ref_tax_custom accepts exately three filepaths separated by a comma. Please review input."
-    }
-    val_sidle_ref_taxonomy = "user"
-    ch_sidle_ref_taxonomy_tree = params.sidle_ref_tree_custom ? Channel.fromPath("${params.sidle_ref_tree_custom}", checkIfExists: true) : Channel.empty()
-} else if (params.sidle_ref_taxonomy) {
-    ch_sidle_ref_taxonomy = Channel.fromList( params.sidle_ref_databases[params.sidle_ref_taxonomy]["file"] ).map { file(it) }
-    ch_sidle_ref_taxonomy_tree = params.sidle_ref_tree_custom ? Channel.fromPath("${params.sidle_ref_tree_custom}", checkIfExists: true) :
-        params.sidle_ref_databases[params.sidle_ref_taxonomy]["tree_qza"] ? Channel.fromList( params.sidle_ref_databases[params.sidle_ref_taxonomy]["tree_qza"] ).map { file(it) } : Channel.empty()
-    val_sidle_ref_taxonomy = params.sidle_ref_taxonomy.replace('=','_').replace('.','_')
-} else {
-    ch_sidle_ref_taxonomy = Channel.empty()
-    ch_sidle_ref_taxonomy_tree = Channel.empty()
-    val_sidle_ref_taxonomy = "none"
-}
-
-if (params.dada_ref_tax_custom) {
-    //custom ref taxonomy input from params.dada_ref_tax_custom & params.dada_ref_tax_custom_sp
-    ch_assigntax = Channel.fromPath("${params.dada_ref_tax_custom}", checkIfExists: true)
-    if (params.dada_ref_tax_custom_sp) {
-        ch_addspecies = Channel.fromPath("${params.dada_ref_tax_custom_sp}", checkIfExists: true)
-    } else { ch_addspecies = Channel.empty() }
-    ch_dada_ref_taxonomy = Channel.empty()
-    val_dada_ref_taxonomy = "user"
-} else if (params.dada_ref_taxonomy && !params.skip_dada_taxonomy && !params.skip_taxonomy) {
-    //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
-    ch_dada_ref_taxonomy = params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) ? Channel.fromList(params.dada_ref_databases[params.dada_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
-    val_dada_ref_taxonomy = params.dada_ref_taxonomy.replace('=','_').replace('.','_')
-} else {
-    ch_dada_ref_taxonomy = Channel.empty()
-    val_dada_ref_taxonomy = "none"
-}
-
-if (params.qiime_ref_tax_custom) {
-    if ("${params.qiime_ref_tax_custom}".contains(",")) {
-        qiime_ref_paths = "${params.qiime_ref_tax_custom}".split(",")
-        if (qiime_ref_paths.length != 2) {
-            error "--qiime_ref_tax_custom accepts a single filepath to a directory or tarball, or two filepaths separated by a comma. Please review input."
-        }
-
-        ch_qiime_ref_taxonomy = Channel.fromPath(Arrays.asList(qiime_ref_paths), checkIfExists: true)
-    } else {
-        ch_qiime_ref_taxonomy = Channel.fromPath("${params.qiime_ref_tax_custom}", checkIfExists: true)
-    }
-    val_qiime_ref_taxonomy = "user"
-} else if (params.qiime_ref_taxonomy && !params.skip_taxonomy && !params.classifier) {
-    ch_qiime_ref_taxonomy = params.qiime_ref_databases.containsKey(params.qiime_ref_taxonomy) ? Channel.fromList(params.qiime_ref_databases[params.qiime_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
-    val_qiime_ref_taxonomy = params.qiime_ref_taxonomy.replace('=','_').replace('.','_')
-} else {
-    ch_qiime_ref_taxonomy = Channel.empty()
-    val_qiime_ref_taxonomy = "none"
-}
-
-if (params.sintax_ref_taxonomy && !params.skip_taxonomy) {
-    ch_sintax_ref_taxonomy = params.sintax_ref_databases.containsKey(params.sintax_ref_taxonomy) ? Channel.fromList(params.sintax_ref_databases[params.sintax_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
-    val_sintax_ref_taxonomy = params.sintax_ref_taxonomy.replace('=','_').replace('.','_')
-} else {
-    ch_sintax_ref_taxonomy = Channel.empty()
-    val_sintax_ref_taxonomy = "none"
-}
-
-if (params.kraken2_ref_tax_custom) {
-    //custom ref taxonomy input from params.kraken2_ref_tax_custom
-    ch_kraken2_ref_taxonomy = Channel.fromPath("${params.kraken2_ref_tax_custom}", checkIfExists: true)
-    val_kraken2_ref_taxonomy = "user"
-} else if (params.kraken2_ref_taxonomy && !params.skip_taxonomy) {
-    //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
-    ch_kraken2_ref_taxonomy = params.kraken2_ref_databases.containsKey(params.kraken2_ref_taxonomy) ? Channel.fromList(params.kraken2_ref_databases[params.kraken2_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
-    val_kraken2_ref_taxonomy = params.kraken2_ref_taxonomy.replace('=','_').replace('.','_')
-} else {
-    ch_kraken2_ref_taxonomy = Channel.empty()
-    val_kraken2_ref_taxonomy = "none"
-}
-
-
-// Set non-params Variables
-
-single_end = params.single_end
-if (params.pacbio || params.iontorrent) {
-    single_end = true
-}
-
-// report sources
-ch_report_template = Channel.fromPath("${params.report_template}", checkIfExists: true)
-ch_report_css = Channel.fromPath("${params.report_css}", checkIfExists: true)
-ch_report_logo = Channel.fromPath("${params.report_logo}", checkIfExists: true)
-ch_report_abstract = params.report_abstract ? Channel.fromPath(params.report_abstract, checkIfExists: true) : []
-
-trunclenf = params.trunclenf ?: 0
-trunclenr = params.trunclenr ?: 0
-if ( !single_end && !params.illumina_pe_its && (params.trunclenf == null || params.trunclenr == null) && !params.input_fasta ) {
-    find_truncation_values = true
-    log.warn "No DADA2 cutoffs were specified (`--trunclenf` & `--trunclenr`), therefore reads will be truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
-} else { find_truncation_values = false }
-
-// save params to values to be able to overwrite it
-tax_agglom_min = params.tax_agglom_min
-tax_agglom_max = params.tax_agglom_max
-
-*/
 // Set non-params Variables
 single_end = false
 
@@ -141,45 +30,13 @@ if ( params.dada_ref_taxonomy ) {
     taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" :
         params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) && params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] ? params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] : ""
 } else { taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : "" }
-/*
-if ( params.sintax_ref_taxonomy ) {
-    sintax_taxlevels = params.sintax_ref_databases.containsKey(params.sintax_ref_taxonomy) && params.sintax_ref_databases[params.sintax_ref_taxonomy]["taxlevels"] ? params.sintax_ref_databases[params.sintax_ref_taxonomy]["taxlevels"] : ""
-} else {
-    sintax_taxlevels = ""
-}
-if ( params.kraken2_ref_taxonomy ) {
-    kraken2_taxlevels = params.kraken2_assign_taxlevels ? "${params.kraken2_assign_taxlevels}" :
-        params.kraken2_ref_databases.containsKey(params.kraken2_ref_taxonomy) && params.kraken2_ref_databases[params.kraken2_ref_taxonomy]["taxlevels"] ? params.kraken2_ref_databases[params.kraken2_ref_taxonomy]["taxlevels"] : ""
-} else { kraken2_taxlevels = params.kraken2_assign_taxlevels ? "${params.kraken2_assign_taxlevels}" : "" }
-
-//make sure that taxlevels adheres to requirements when mixed with addSpecies
-if ( params.dada_ref_taxonomy && !params.skip_dada_addspecies && !params.skip_dada_taxonomy && !params.skip_taxonomy && taxlevels ) {
-    if ( !taxlevels.endsWith(",Genus,Species") && !taxlevels.endsWith(",Genus") ) {
-        error("Incompatible settings: To use exact species annotations, taxonomic levels must end with `,Genus,Species` or `,Genus` but are currently `${taxlevels}`. Taxonomic levels can be set with `--dada_assign_taxlevels`. Skip exact species annotations with `--skip_dada_addspecies`.\n")
-    }
-}
-
-// Only run QIIME2 taxonomy classification if needed parameters are passed and we are not skipping taxonomy or qiime steps.
-if ( !(workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1) && !params.skip_taxonomy && !params.skip_qiime && (params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.classifier) ) {
-    run_qiime2_taxonomy = true
-} else {
-    run_qiime2_taxonomy = false
-}
-
-//only run QIIME2 downstream analysis when taxonomy is actually calculated and all required data is available
-if ( !(workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1) && !params.skip_taxonomy && !params.skip_qiime && !params.skip_qiime_downstream && (!params.skip_dada_taxonomy || params.sintax_ref_taxonomy || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom || params.multiregion) ) {
-    run_qiime2 = true
-} else {
-    run_qiime2 = false
-    if ( workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1 ) { log.warn "Conda or mamba is enabled, any steps involving QIIME2 are not available. Use a container engine instead of conda to enable all software." }
-}
-*/
 
 // This tracks tax tables produced during pipeline and each table will be used during phyloseq
 ch_tax_for_phyloseq = Channel.empty()
 
 // channel for reads under quality-based trimming
 ch_filt_reads_q = Channel.empty()
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
@@ -224,25 +81,7 @@ include { PICRUST                                   } from '../../../modules/loc
 include { METADATA_ALL                              } from '../../../modules/local/ampliseq/metadata_all'
 include { METADATA_PAIRWISE                         } from '../../../modules/local/ampliseq/metadata_pairwise'
 include { SUMMARY_REPORT                            } from '../../../modules/local/ampliseq/summary_report'
-/*
-//include { SIDLE_WF                      } from '../../../subworkflows/ampliseq/sidle_wf'
-include { BARRNAP                       } from '../../../modules/ampliseq/barrnap'
-include { BARRNAPSUMMARY                } from '../../../modules/ampliseq/barrnapsummary'
-include { ITSX_CUTASV                   } from '../../../modules/ampliseq/itsx_cutasv'
-include { QIIME2_INSEQ                  } from '../../../modules/ampliseq/qiime2_inseq'
-include { QIIME2_TABLEFILTERTAXA        } from '../../../modules/ampliseq/qiime2_tablefiltertaxa'
-include { QIIME2_SEQFILTERTABLE         } from '../../../modules/ampliseq/qiime2_seqfiltertable'
-include { QIIME2_INASV                  } from '../../../modules/ampliseq/qiime2_inasv'
-include { QIIME2_INTREE                 } from '../../../modules/ampliseq/qiime2_intree'
-include { FORMAT_PPLACETAX              } from '../../../modules/ampliseq/format_pplacetax'
-include { QIIME2_BARPLOT                } from '../../../modules/ampliseq/qiime2_barplot'
-include { QIIME2_INTAX                  } from '../../../modules/ampliseq/qiime2_intax'
-include { SBDIEXPORT                    } from '../../../modules/ampliseq/sbdiexport'
-include { SBDIEXPORTREANNOTATE          } from '../../../modules/ampliseq/sbdiexportreannotate'
-include { PHYLOSEQ_INTAX as PHYLOSEQ_INTAX_PPLACE } from '../../../modules/ampliseq/phyloseq_intax'
-include { PHYLOSEQ_INTAX as PHYLOSEQ_INTAX_QIIME2 } from '../../../modules/ampliseq/phyloseq_intax'
-include { FILTER_CLUSTERS               } from '../../../modules/ampliseq/filter_clusters'
-*/
+
 //
 // SUBWORKFLOW: Consisting of a mix of ampliseq and nf-core/modules
 //
@@ -254,16 +93,6 @@ include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../su
 include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampliseq/dada2_taxonomy_wf'
 include { PHYLOSEQ_WORKFLOW             } from '../../../subworkflows/local/ampliseq/phyloseq_workflow_modified'
 
-/*
-include { QIIME2_PREPTAX                } from '../../../subworkflows/ampliseq/qiime2_preptax'
-include { QIIME2_TAXONOMY               } from '../../../subworkflows/ampliseq/qiime2_taxonomy'
-include { SINTAX_TAXONOMY_WF            } from '../../../subworkflows/ampliseq/sintax_taxonomy_wf'
-include { KRAKEN2_TAXONOMY_WF           } from '../../../subworkflows/ampliseq/kraken2_taxonomy_wf'
-include { QIIME2_EXPORT                 } from '../../../subworkflows/ampliseq/qiime2_export'
-include { QIIME2_BARPLOTAVG             } from '../../../subworkflows/ampliseq/qiime2_barplotavg'
-include { QIIME2_DIVERSITY              } from '../../../subworkflows/ampliseq/qiime2_diversity'
-include { QIIME2_ANCOM                  } from '../../../subworkflows/ampliseq/qiime2_ancom'
-*/
 
 //
 // FUNCTIONS
@@ -433,17 +262,6 @@ workflow AMPLISEQ_SIMPLIFIED {
     //run error model
     DADA2_ERR ( ch_filt_reads )
 
-/* modify DADA2_ERR to handle errors
-    ch_errormodel = DADA2_ERR.out.errormodel
-    ch_versions = ch_versions.mix(DADA2_ERR.out.versions)
-
-    //group by meta
-    ch_filt_reads
-        .join( ch_errormodel )
-        .set { ch_derep_errormodel }
-
-    DADA2_DENOISING ( ch_derep_errormodel.dump(tag: 'into_denoising')  )
-*/
 
 // Filter out the failed error models BEFORE joining with reads
     DADA2_ERR.out.errormodel
@@ -483,52 +301,6 @@ workflow AMPLISEQ_SIMPLIFIED {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* use new logic above instead
-
-
-    // Branch the error models: only keep those that aren't NULL/empty
-    DADA2_ERR.out.errormodel
-        .branch { meta, rds ->
-            // Use a small R snippet to check if the RDS contains NULL
-            def check = ["Rscript", "-e", "obj <- readRDS('${rds[0]}'); cat(if(is.null(obj)) 'failed' else 'passed')"].execute().text.trim()
-            passed: check == "passed"
-            failed: check == "failed"
-        }
-        .set { ch_err_branched }
-
-    // Log the failed error models
-    ch_err_branched.failed
-        .subscribe { meta, rds -> log.warn "Sample ${meta.run} failed Error Learning and will be dropped." }
-
-    // Join ONLY the passed error models with the reads
-    ch_filt_reads
-        .join( ch_err_branched.passed )
-        .set { ch_derep_errormodel }
-
-    DADA2_DENOISING ( ch_derep_errormodel )
-
-*/
-
-
-
-
-
-
-
-
     ch_versions = ch_versions.mix(DADA2_DENOISING.out.versions)
 
     DADA2_DENOISING.out.seqtab
@@ -552,21 +324,6 @@ workflow AMPLISEQ_SIMPLIFIED {
             log.warn "$samples yield(s) empty output files and will be ignored. \n"
         }
     
-  /*  DADA2_DENOISING.out.denoised
-    .join(DADA2_DENOISING.out.seqtab)
-    .join(DADA2_DENOISING.out.mergers)
-    .branch {  meta, denoised, seqtab, mergers ->
-            def cmd = ["Rscript", "-e", 
-                "obj <- readRDS('${seqtab}'); cat(if(length(obj) == 0) 'empty' else 'passed')"
-            ]
-            def result = cmd.execute().text.trim() 
-            passed: result == "passed"
-                return [meta, denoised, seqtab, mergers]
-            failed: result == "empty"
-                return [meta, denoised, seqtab, mergers]
-    }
-    .set { ch_dada2_denoising }
- */
 
  //   DADA2_RMCHIMERA ( DADA2_DENOISING.out.seqtab )
 
@@ -577,22 +334,11 @@ workflow AMPLISEQ_SIMPLIFIED {
         .join( DADA2_DENOISING.out.mergers )
         .join( DADA2_RMCHIMERA.out.rds )
         .set { ch_track_numbers }
-/*
-    DADA2_RMCHIMERA ( ch_dada2_denoising.passed.map{ meta, denoised, seqtab, mergers -> [meta, seqtab] } )
-    DADA2_PREPROCESSING.out.logs
-            .join( ch_dada2_denoising.passed.map{meta, denoised, seqtab, mergers -> [ meta, denoised, mergers ]} )
-            .join( DADA2_RMCHIMERA.out.rds )
-            .set { ch_track_numbers }
-*/
+
     ch_versions = ch_versions.mix(DADA2_RMCHIMERA.out.versions)
     DADA2_STATS ( ch_track_numbers )
     ch_versions = ch_versions.mix(DADA2_STATS.out.versions)
 
-    
-    /*//merge if several runs, otherwise just publish
-    DADA2_MERGE (
-        DADA2_STATS.out.stats.map { meta, stats -> stats }.collect(),
-        DADA2_RMCHIMERA.out.rds.map { meta, rds -> rds }.collect() )*/
     
     // modified: process each run separately
     DADA2_MERGE(
@@ -602,125 +348,14 @@ workflow AMPLISEQ_SIMPLIFIED {
 
     ch_versions = ch_versions.mix(DADA2_MERGE.out.versions)
 
-    //merge cutadapt_summary and dada_stats files. modified: write summary files separately by runs
-    /*if (!params.skip_cutadapt) {
-        MERGE_STATS_STD (
-            CUTADAPT_WORKFLOW.out.summary, 
-            DADA2_MERGE.out.dada2stats )//.map { meta, dada2stats -> tuple(meta, dada2stats) }) // dada2stats is modified to contain meta as well
+    WRITE_SINGLE_STATS (DADA2_MERGE.out.dada2stats)
+    ch_stats = DADA2_MERGE.out.dada2stats 
 
-        ch_stats = MERGE_STATS_STD.out.tsv // MERGE_STATS.out.tsv is modified to contain meta
-        ch_versions = ch_versions.mix(MERGE_STATS_STD.out.versions)
-    } else {*/
-        WRITE_SINGLE_STATS (DADA2_MERGE.out.dada2stats)
-        ch_stats = DADA2_MERGE.out.dada2stats //DADA2_MERGE.out.dada2stats.map { meta, dada2stats -> tuple(meta, dada2stats) }
-/*
-    }
-    //
-    // SUBWORKFLOW / MODULES : Taxonomic classification with DADA2, SINTAX and/or QIIME2
-    //
-    if ( params.multiregion ) {
-        // separate sequences and abundances when several regions
-        DADA2_SPLITREGIONS (
-            //DADA2_DENOISING per run & region -> per run
-            ch_reads
-                .map {
-                    info, reads ->
-                        def meta = info.subMap( info.keySet() - 'id' - 'sample' - 'run' ) // All of 'id', 'sample', 'run' must be removed to merge by region
-                        def inf2 = info.subMap( 'id', 'sample' )// May not contain false,true,null; only 'id', 'sample' required
-                        [ meta, inf2 ] }
-                .groupTuple(by: 0 ).dump(tag:'DADA2_SPLITREGIONS:meta'),
-            DADA2_MERGE.out.dada2asv )
-        ch_versions = ch_versions.mix(DADA2_SPLITREGIONS.out.versions)
-
-        // run q2-sidle
-        SIDLE_WF (
-            DADA2_SPLITREGIONS.out.for_sidle,
-            ch_sidle_ref_taxonomy.collect(),
-            val_sidle_ref_taxonomy,
-            ch_sidle_ref_taxonomy_tree
-        )
-        ch_versions = ch_versions.mix(SIDLE_WF.out.versions)
-
-        // forward results to downstream analysis if multi region
-        ch_dada2_asv = SIDLE_WF.out.table_tsv
-        ch_dada2_fasta = Channel.empty()
-        // Any ASV post-clustering param is not allowed:
-        // - solved by '!params.multiregion' for vsearch_cluster, filter_ssu, min_len_asv, max_len_asv, filter_codons
-        // - solved in 'lib/WorkflowAmpliseq.groovy': cut_its
-        // Must have params:
-        // - solved by '!params.multiregion' for skip_report
-        // - solved in 'lib/WorkflowAmpliseq.groovy': skip_dada_taxonomy
-    } else {} */
-        // forward results to downstream analysis if single region
-        ch_dada2_fasta = DADA2_MERGE.out.fasta
-        ch_dada2_asv = DADA2_MERGE.out.asv//.map { meta, asv -> tuple(meta, asv) }
+    ch_dada2_fasta = DADA2_MERGE.out.fasta
+    ch_dada2_asv = DADA2_MERGE.out.asv//.map { meta, asv -> tuple(meta, asv) }
     
-/*
-    //
-    // MODULE : ASV post-clustering with VSEARCH
-    //
-    if (params.vsearch_cluster && !params.multiregion) {
-        ch_fasta_for_clustering = ch_dada2_fasta
-            .map {
-                fasta ->
-                    def meta = [:]
-                    meta.id = "ASV_post_clustering"
-                    [ meta, fasta ] }
-        VSEARCH_CLUSTER ( ch_fasta_for_clustering )
-        ch_versions = ch_versions.mix(VSEARCH_CLUSTER.out.versions)
-        FILTER_CLUSTERS ( VSEARCH_CLUSTER.out.clusters, ch_dada2_asv )
-        ch_versions = ch_versions.mix(FILTER_CLUSTERS.out.versions)
-        ch_dada2_fasta = FILTER_CLUSTERS.out.fasta
-        ch_dada2_asv = FILTER_CLUSTERS.out.asv
-    }
+    ch_unfiltered_fasta = ch_dada2_fasta
 
-    //
-    // Entry for ASV fasta files via "--input_fasta"
-    //
-    if ( params.input_fasta ) {
-        FORMAT_FASTAINPUT( ch_input_fasta )
-        ch_unfiltered_fasta = FORMAT_FASTAINPUT.out.fasta
-        ch_versions = ch_versions.mix(FORMAT_FASTAINPUT.out.versions)
-    } else {
-        ch_unfiltered_fasta = ch_dada2_fasta
-    }
-*/
-       ch_unfiltered_fasta = ch_dada2_fasta
-/*
-    //
-    // Modules : Filter rRNA
-    //
-    if ( !params.skip_barrnap && params.filter_ssu && !params.multiregion ) {
-        BARRNAP ( ch_unfiltered_fasta )
-        ch_versions = ch_versions.mix(BARRNAP.out.versions)
-        BARRNAPSUMMARY ( BARRNAP.out.gff.collect() )
-        ch_versions = ch_versions.mix(BARRNAPSUMMARY.out.versions)
-        BARRNAPSUMMARY.out.warning.subscribe {
-            if ( it.baseName.toString().startsWith("WARNING") ) {
-                error("Barrnap could not identify any rRNA in the ASV sequences! This will result in all sequences being removed with SSU filtering.")
-            }
-        }
-        ch_barrnapsummary = BARRNAPSUMMARY.out.summary
-        FILTER_SSU ( ch_unfiltered_fasta, ch_dada2_asv.ifEmpty( [] ), BARRNAPSUMMARY.out.summary )
-        ch_versions = ch_versions.mix(FILTER_SSU.out.versions)
-        MERGE_STATS_FILTERSSU ( ch_stats, FILTER_SSU.out.stats )
-        ch_versions = ch_versions.mix(MERGE_STATS_FILTERSSU.out.versions)
-        ch_stats = MERGE_STATS_FILTERSSU.out.tsv
-        ch_dada2_fasta = FILTER_SSU.out.fasta
-        ch_dada2_asv = FILTER_SSU.out.asv
-    } else if ( !params.skip_barrnap && !params.filter_ssu && !params.multiregion ) {
-        BARRNAP ( ch_unfiltered_fasta )
-        BARRNAPSUMMARY ( BARRNAP.out.gff.collect() )
-        BARRNAPSUMMARY.out.warning.subscribe { if ( it.baseName.toString().startsWith("WARNING") ) log.warn "Barrnap could not identify any rRNA in the ASV sequences. We recommended to use the --skip_barrnap option for these sequences." }
-        ch_barrnapsummary = BARRNAPSUMMARY.out.summary
-        ch_versions = ch_versions.mix(BARRNAP.out.versions)
-        ch_versions = ch_versions.mix(BARRNAPSUMMARY.out.versions)
-        ch_dada2_fasta = ch_unfiltered_fasta
-    } else {
-        ch_barrnapsummary = Channel.empty()
-        ch_dada2_fasta = ch_unfiltered_fasta
-    }
-*/
     //
     // Modules : amplicon length filtering
     //
@@ -746,13 +381,10 @@ workflow AMPLISEQ_SIMPLIFIED {
             }
             return true        // keep it
         }
+    }
 
-
-
-}
-
-        ch_full_fasta = ch_dada2_fasta    
-        ch_fasta = ch_dada2_fasta
+    ch_full_fasta = ch_dada2_fasta    
+    ch_fasta = ch_dada2_fasta
 
 
 
@@ -762,260 +394,25 @@ workflow AMPLISEQ_SIMPLIFIED {
     //
 
     //DADA2
-        FORMAT_TAXONOMY ( ch_dada_ref_taxonomy.collect(), val_dada_ref_taxonomy )
+    FORMAT_TAXONOMY ( ch_dada_ref_taxonomy.collect(), val_dada_ref_taxonomy )
 
-        ch_versions = ch_versions.mix(FORMAT_TAXONOMY.out.versions)
-        ch_assigntax = FORMAT_TAXONOMY.out.assigntax
-        ch_addspecies = FORMAT_TAXONOMY.out.addspecies
-       
-        DADA2_TAXONOMY_WF (
-            ch_assigntax,
-            ch_addspecies,
-            val_dada_ref_taxonomy,
-            ch_fasta,
-            ch_full_fasta,
-            taxlevels
-        ).tax.set { ch_dada2_tax }
-        ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)
-        //ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( ch_dada2_tax.map {it = ["dada2", file(it) ] } )
+    ch_versions = ch_versions.mix(FORMAT_TAXONOMY.out.versions)
+    ch_assigntax = FORMAT_TAXONOMY.out.assigntax
+    ch_addspecies = FORMAT_TAXONOMY.out.addspecies
+   
+    DADA2_TAXONOMY_WF (
+        ch_assigntax,
+        ch_addspecies,
+        val_dada_ref_taxonomy,
+        ch_fasta,
+        ch_full_fasta,
+        taxlevels
+    ).tax.set { ch_dada2_tax }
+    ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)
         ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( ch_dada2_tax.map {meta, file -> [meta, "dada2", file ] } )
-/*
-    //Kraken2
-    if (!params.skip_taxonomy && (params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom) ) {
-        KRAKEN2_TAXONOMY_WF (
-            ch_kraken2_ref_taxonomy,
-            val_kraken2_ref_taxonomy,
-            ch_fasta,
-            kraken2_taxlevels
-        ).qiime2_tsv.set { ch_kraken2_tax }
-        ch_versions = ch_versions.mix(KRAKEN2_TAXONOMY_WF.out.versions)
-        ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( ch_kraken2_tax.map { it = [ "kraken2", file(it) ] } )
-    } else {
-        ch_kraken2_tax = Channel.empty()
-    }
-
-    // SINTAX
-    if (!params.skip_taxonomy && params.sintax_ref_taxonomy) {
-        SINTAX_TAXONOMY_WF (
-            ch_sintax_ref_taxonomy.collect(),
-            val_sintax_ref_taxonomy,
-            ch_fasta,
-            ch_full_fasta,
-            sintax_taxlevels
-        ).tax.set { ch_sintax_tax }
-        ch_versions = ch_versions.mix(SINTAX_TAXONOMY_WF.out.versions)
-        ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( ch_sintax_tax.map { it = [ "sintax", file(it) ] } )
-    } else {
-        ch_sintax_tax = Channel.empty()
-    }
-
-    // Phylo placement
-    if ( params.pplace_tree ) {
-        ch_pp_data = ch_fasta.map { it ->
-            [ meta: [ id: params.pplace_name ?: 'user_tree' ],
-            data: [
-                alignmethod:  params.pplace_alnmethod ?: 'hmmer',
-                queryseqfile: it,
-                refseqfile:   file( params.pplace_aln, checkIfExists: true ),
-                hmmfile:      [],
-                refphylogeny: file( params.pplace_tree, checkIfExists: true ),
-                model:        params.pplace_model,
-                taxonomy:     params.pplace_taxonomy ? file( params.pplace_taxonomy, checkIfExists: true ) : []
-            ] ]
-        }
-        FASTA_NEWICK_EPANG_GAPPA ( ch_pp_data )
-        ch_versions = ch_versions.mix( FASTA_NEWICK_EPANG_GAPPA.out.versions )
-        ch_pplace_tax = FORMAT_PPLACETAX ( FASTA_NEWICK_EPANG_GAPPA.out.taxonomy_per_query ).tsv
-        ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( PHYLOSEQ_INTAX_PPLACE ( ch_pplace_tax ).tsv.map { it = [ "pplace", file(it) ] } )
-    } else {
-        ch_pplace_tax = Channel.empty()
-    }
-
-    //QIIME2
-    if ( run_qiime2_taxonomy ) {
-        if ((params.qiime_ref_taxonomy || params.qiime_ref_tax_custom) && !params.classifier) {
-            QIIME2_PREPTAX (
-                ch_qiime_ref_taxonomy.collect(),
-                val_qiime_ref_taxonomy,
-                params.FW_primer,
-                params.RV_primer
-            )
-            ch_qiime_classifier = QIIME2_PREPTAX.out.classifier
-        }
-        QIIME2_TAXONOMY (
-            ch_fasta,
-            ch_qiime_classifier
-        )
-        ch_versions = ch_versions.mix( QIIME2_TAXONOMY.out.versions )
-        ch_qiime2_tax = QIIME2_TAXONOMY.out.tsv
-        ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( PHYLOSEQ_INTAX_QIIME2 ( ch_qiime2_tax ).tsv.map { it = [ "qiime2", file(it) ] } )
-    } else {
-        ch_qiime2_tax = Channel.empty()
-    }
-
-*/
 
 
 
-
-
-
-/*
-    //
-    // SUBWORKFLOW / MODULES : Downstream analysis with QIIME2
-    //
-    if ( run_qiime2 ) {
-        // Import ASV abundance table and sequences into QIIME2
-        QIIME2_INASV ( ch_dada2_asv )
-        ch_versions = ch_versions.mix( QIIME2_INASV.out.versions )
-        QIIME2_INSEQ ( ch_fasta )
-        ch_versions = ch_versions.mix( QIIME2_INSEQ.out.versions )
-
-        // Import phylogenetic tree into QIIME2
-        if ( params.pplace_tree ) {
-            ch_tree = QIIME2_INTREE ( FASTA_NEWICK_EPANG_GAPPA.out.grafted_phylogeny ).qza
-            ch_versions = ch_versions.mix( QIIME2_INTREE.out.versions )
-        } else if (params.multiregion) {
-            ch_tree = SIDLE_WF.out.tree_qza
-        } else { ch_tree = [] }
-
-        // Import taxonomic classification into QIIME2, if available
-        if ( params.skip_taxonomy ) {
-            log.info "Skip taxonomy classification"
-            val_used_taxonomy = "skipped"
-            ch_tax = Channel.empty()
-            tax_agglom_min = 1
-            tax_agglom_max = 2
-        } else if ( params.multiregion ) {
-            log.info "Use multi-region SIDLE taxonomy classification"
-            val_used_taxonomy = "SIDLE"
-            ch_tax = SIDLE_WF.out.tax_qza
-        } else if ( params.pplace_tree && params.pplace_taxonomy) {
-            log.info "Use EPA-NG / GAPPA taxonomy classification"
-            val_used_taxonomy = "phylogenetic placement"
-            ch_tax = QIIME2_INTAX ( ch_pplace_tax, "parse_dada2_taxonomy.r" ).qza
-        } else if ( params.dada_ref_taxonomy && !params.skip_dada_taxonomy ) {
-            log.info "Use DADA2 taxonomy classification"
-            val_used_taxonomy = "DADA2"
-            ch_tax = QIIME2_INTAX ( ch_dada2_tax, "parse_dada2_taxonomy.r" ).qza
-        } else if ( params.sintax_ref_taxonomy ) {
-            log.info "Use SINTAX taxonomy classification"
-            val_used_taxonomy = "SINTAX"
-            ch_tax = QIIME2_INTAX ( ch_sintax_tax, "parse_dada2_taxonomy.r" ).qza
-        } else if ( params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) {
-            log.info "Use Kraken2 taxonomy classification"
-            val_used_taxonomy = "Kraken2"
-            ch_tax = QIIME2_INTAX ( ch_kraken2_tax, "" ).qza
-        } else if ( params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.classifier ) {
-            log.info "Use QIIME2 taxonomy classification"
-            val_used_taxonomy = "QIIME2"
-            ch_tax = QIIME2_TAXONOMY.out.qza
-        } else {
-            log.info "Use no taxonomy classification"
-            val_used_taxonomy = "none"
-            ch_tax = Channel.empty()
-            tax_agglom_min = 1
-            tax_agglom_max = 2
-        }
-
-        // Filtering ASVs by taxonomy & prevalence & counts
-        if (params.exclude_taxa != "none" || params.min_frequency != 1 || params.min_samples != 1) {
-            QIIME2_TABLEFILTERTAXA (
-                QIIME2_INASV.out.qza,
-                ch_tax,
-                params.min_frequency,
-                params.min_samples,
-                params.exclude_taxa
-            )
-            ch_versions = ch_versions.mix( QIIME2_TABLEFILTERTAXA.out.versions )
-            QIIME2_SEQFILTERTABLE ( QIIME2_TABLEFILTERTAXA.out.qza, QIIME2_INSEQ.out.qza )
-            ch_versions = ch_versions.mix( QIIME2_SEQFILTERTABLE.out.versions )
-            FILTER_STATS ( ch_dada2_asv, QIIME2_TABLEFILTERTAXA.out.tsv )
-            ch_versions = ch_versions.mix( FILTER_STATS.out.versions.ifEmpty(null) )
-            MERGE_STATS_FILTERTAXA (ch_stats, FILTER_STATS.out.tsv)
-            ch_versions = ch_versions.mix( MERGE_STATS_FILTERTAXA.out.versions )
-            ch_asv = QIIME2_TABLEFILTERTAXA.out.qza
-            ch_seq = QIIME2_SEQFILTERTABLE.out.qza
-            ch_tsv = QIIME2_TABLEFILTERTAXA.out.tsv
-        } else {
-            ch_asv = QIIME2_INASV.out.qza
-            ch_seq = QIIME2_INSEQ.out.qza
-            ch_tsv = ch_dada2_asv
-        }
-        //Export various ASV tables
-        if (!params.skip_abundance_tables) {
-            QIIME2_EXPORT ( ch_asv, ch_seq, ch_tax, ch_qiime2_tax, ch_dada2_tax, ch_pplace_tax, ch_sintax_tax, tax_agglom_min, tax_agglom_max )
-            ch_versions = ch_versions.mix( QIIME2_EXPORT.out.versions )
-        }
-
-        if (!params.skip_barplot) {
-            QIIME2_BARPLOT ( ch_metadata.ifEmpty([]), ch_asv, ch_tax, '' )
-            ch_versions = ch_versions.mix( QIIME2_BARPLOT.out.versions )
-        }
-
-        if (params.metadata_category_barplot) {
-            QIIME2_BARPLOTAVG ( ch_metadata, QIIME2_EXPORT.out.rel_tsv, ch_tax, params.metadata_category_barplot )
-            ch_versions = ch_versions.mix( QIIME2_BARPLOTAVG.out.versions )
-        }
-
-        //Select metadata categories for diversity analysis & ancom
-        if (params.metadata_category) {
-            ch_metacolumn_all = Channel.fromList(params.metadata_category.tokenize(','))
-            METADATA_PAIRWISE ( ch_metadata ).category.set { ch_metacolumn_pairwise }
-            ch_versions = ch_versions.mix( METADATA_PAIRWISE.out.versions )
-            ch_metacolumn_pairwise = ch_metacolumn_pairwise.splitCsv().flatten()
-            ch_metacolumn_pairwise = ch_metacolumn_all.join(ch_metacolumn_pairwise)
-        } else if (params.ancom || params.ancombc || !params.skip_diversity_indices) {
-            METADATA_ALL ( ch_metadata ).category.set { ch_metacolumn_all }
-            ch_versions = ch_versions.mix( METADATA_ALL.out.versions )
-            //return empty channel if no appropriate column was found
-            ch_metacolumn_all.branch { passed: it != "" }.set { result }
-            ch_metacolumn_all = result.passed
-            ch_metacolumn_all = ch_metacolumn_all.splitCsv().flatten()
-            METADATA_PAIRWISE ( ch_metadata ).category.set { ch_metacolumn_pairwise }
-            ch_versions = ch_versions.mix( METADATA_PAIRWISE.out.versions )
-            ch_metacolumn_pairwise = ch_metacolumn_pairwise.splitCsv().flatten()
-        } else {
-            ch_metacolumn_all = Channel.empty()
-            ch_metacolumn_pairwise = Channel.empty()
-        }
-
-        //Diversity indices
-        if ( params.metadata && (!params.skip_alpha_rarefaction || !params.skip_diversity_indices) ) {
-            QIIME2_DIVERSITY (
-                ch_metadata,
-                ch_asv,
-                ch_seq,
-                ch_tree,
-                ch_tsv,
-                ch_metacolumn_pairwise,
-                ch_metacolumn_all,
-                params.skip_alpha_rarefaction,
-                params.skip_diversity_indices,
-                params.diversity_rarefaction_depth
-            )
-            ch_versions = ch_versions.mix( QIIME2_DIVERSITY.out.versions )
-        }
-
-        //Perform ANCOM and ANCOMBC tests
-        if ( ( params.ancom || params.ancombc || params.ancombc_formula ) && params.metadata ) {
-            QIIME2_ANCOM (
-                ch_metadata,
-                ch_asv,
-                ch_metacolumn_all,
-                ch_tax,
-                tax_agglom_min,
-                tax_agglom_max,
-                params.ancombc_formula
-            )
-            ch_versions = ch_versions.mix( QIIME2_ANCOM.out.versions )
-        }
-    } else {
-        ch_tsv = ch_dada2_asv
-    }
-*/
-
-    // YW added
     ch_kraken2_tax = Channel.empty()
     ch_sintax_tax = Channel.empty()
     ch_pplace_tax = Channel.empty()
@@ -1028,30 +425,11 @@ workflow AMPLISEQ_SIMPLIFIED {
     run_qiime2=false //temporary
 
     if ( params.picrust ) {
-       // if ( run_qiime2 && !params.skip_abundance_tables && ( params.dada_ref_taxonomy || params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.classifier || params.sintax_ref_taxonomy || params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) && !params.skip_taxonomy ) {
-        //    PICRUST ( QIIME2_EXPORT.out.abs_fasta, QIIME2_EXPORT.out.abs_tsv, "QIIME2", "This Picrust2 analysis is based on filtered reads from QIIME2" )
-       // } else {
         PICRUST ( ch_fasta, ch_dada2_asv, "DADA2", "This Picrust2 analysis is based on unfiltered reads from DADA2" ) 
         ch_versions = ch_versions.mix(PICRUST.out.versions)
     } 
 
 
-/*
-    //
-    // MODULE: Export data in SBDI's (Swedish biodiversity infrastructure) format
-    //
-    if ( params.sbdiexport ) {
-        if ( params.sintax_ref_taxonomy ) {
-            SBDIEXPORT ( ch_dada2_asv, ch_sintax_tax, ch_metadata )
-            db_version = params.sintax_ref_databases[params.sintax_ref_taxonomy]["dbversion"]
-            SBDIEXPORTREANNOTATE ( ch_sintax_tax, "sintax", db_version, params.cut_its, ch_barrnapsummary.ifEmpty([]) )
-        } else {
-            SBDIEXPORT ( ch_dada2_asv, ch_dada2_tax, ch_metadata )
-            db_version = params.dada_ref_databases[params.dada_ref_taxonomy]["dbversion"]
-            SBDIEXPORTREANNOTATE ( ch_dada2_tax, "dada2", db_version, params.cut_its, ch_barrnapsummary.ifEmpty([]) )
-        }
-        ch_versions = ch_versions.mix(SBDIEXPORT.out.versions.first())
-    }*/
 
     //
     // SUBWORKFLOW: Create phyloseq objects
@@ -1065,26 +443,6 @@ workflow AMPLISEQ_SIMPLIFIED {
         false//replacing: run_qiime2
     )
     ch_versions = ch_versions.mix(PHYLOSEQ_WORKFLOW.out.versions.first())
-
-    /*
-    if ( !params.skip_taxonomy ) {
-        if ( params.pplace_tree ) {
-            ch_tree_for_phyloseq = FASTA_NEWICK_EPANG_GAPPA.out.grafted_phylogeny
-        } else {
-            ch_tree_for_phyloseq = []
-        }
-
-        PHYLOSEQ_WORKFLOW (
-            ch_tax_for_phyloseq,
-            ch_tsv,
-            ch_metadata.ifEmpty([]),
-            ch_tree_for_phyloseq,
-            run_qiime2
-        )
-        ch_versions = ch_versions.mix(PHYLOSEQ_WORKFLOW.out.versions.first())
-    }*/
-
-
 
 
 
@@ -1231,22 +589,13 @@ workflow AMPLISEQ_SIMPLIFIED {
     if ( params.input ) {
         file("${params.outdir}/input").mkdir()
         file("${params.input}").copyTo("${params.outdir}/input")
-    }/*
-    if ( params.input_fasta ) {
-        file("${params.outdir}/input").mkdir()
-        file("${params.input_fasta}").copyTo("${params.outdir}/input")
     }
-    if ( params.multiregion ) {
-        file("${params.outdir}/input").mkdir()
-        file("${params.multiregion}").copyTo("${params.outdir}/input")
-    }*/
     if ( params.metadata ) {
         file("${params.outdir}/input").mkdir()
         file("${params.metadata}").copyTo("${params.outdir}/input")
     }
 
     emit:
-    //runs_summary   =  MERGE_STATS_STD.out.tsv
     runs_summary   =  ch_stats
     runs_asv_table =  DADA2_MERGE.out.asv
     runs_asv_tax   =  DADA2_TAXONOMY_WF.out.tax
