@@ -86,8 +86,8 @@ def run_mandatory_algorithm(args):
     f_len = args.FW_primer_len
     r_len = args.RV_primer_len
 
-    f_values = [x for x in (np.arange(min_val, max_val + 1, interval) - f_len) if x > 0]
-    r_values = [x for x in (np.arange(min_val, max_val + 1, interval) - r_len) if x > 0]
+    f_values = [x for x in (np.arange(min_val, max_val + 1, interval) - f_len) if x >= min_val]
+    r_values = [x for x in (np.arange(min_val, max_val + 1, interval) - r_len) if x >= min_val]
 
     valid_combinations = [
         (f, r) for f, r in itertools.product(f_values, r_values)
