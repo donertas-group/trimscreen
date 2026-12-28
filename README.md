@@ -32,11 +32,14 @@ Then prepare a metadata sheet that looks as follows:
 `metadata.csv`:
 
 ```csv
-sampleID,condition
-S10A,sample
-S10B,sample
-C01,control
+sampleID,condition,replicated,bio_sample
+S10A,sample,TRUE,S10
+S10B,sample,TRUE,S10
+C01,control,FALSE,C01
 ```
+`condition`: `sample` or `control`. Controls are not used for the screening.
+`replicated`: `TRUE` if the sample has replicates, otherwise `FALSE`.
+`bio_sample`: name of the biological sample. Replicates share the same name.
 
 Lastly prepare a parameter file:
 `params.yaml`
@@ -77,12 +80,14 @@ Now, you can run the pipeline using:
 ```bash
 git clone -b dev --single-branch https://github.com/donertas-group/trimscreen.git
 nextflow run trimscreen \
-    -profile test,apptainer \
+    -profile apptainer \
     --outdir <OUTDIR> \
     --input <INPUT_DIR>/samplesheet.csv \
     -params-file <INPUT_DIR>/params.yaml \
-    --metadata <INPUT_DIR>/metadata.tsv
+    --metadata <INPUT_DIR>/metadata.csv
 ```
+Do not add the `test` profile when analysing your own data, as it changes parameters and limits computing resources.
+
 ## Trimscreen-specific parameters
 # General
     `publish_all_runs`:         default = false
@@ -105,7 +110,13 @@ nextflow run trimscreen \
 
 
 ## Quick test
-To test that `trimscreen` is running correctly, let's run a quick test:
+To test that `trimscreen` is running correctly, run it with the built-in test data (small public 16S V4 samples, downloaded automatically):
+```bash
+nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR>
+```
+
+## Test with your own input files
+To practise preparing the input files, run a second test with data you download yourself:
 ```bash
 mkdir test
 mkdir test/input
