@@ -19,6 +19,6 @@ process FILTER_RUNS {
 
     script:
     """
-    filter_runs.py -i $table -o samplerun_summaries${suffix}.csv
+    filter_runs.py -i $table -o samplerun_summaries${suffix}.csv -n ${params.min_sample_reads}
     """
 }

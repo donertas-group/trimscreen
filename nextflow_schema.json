@@ -349,6 +349,13 @@
                     "type": "integer",
                     "default": 50,
                     "description": "Minimum overlap for paired-end reads merging."},
+                "min_sample_reads": {
+                    "type": "integer",
+                    "default": 2000,
+                    "minimum": 0,
+                    "description": "Runs are only compared if every sample has more than this number of reads after DADA2.",
+                    "help_text": "Only used when `--compare_rarefied_runs` is true. Decrease this value for samples with low sequencing depth."
+                },
                 "screen_interval": {
                     "type": "integer",
                     "default": 10,

@@ -96,6 +96,7 @@ nextflow run trimscreen \
     `trunclenr_range`:           default = null
     `add_quality_based_trimming`:default = true  
     `compare_rarefied_runs`:     default = true
+    `min_sample_reads`:          default = 2000. Runs are only compared if every sample has more than this number of reads after DADA2
     
 # Controlling subworkflows
     `enable_filter`:              default = false
@@ -145,6 +146,7 @@ fasta_bbduk:
 
 screen_interval: 20
 marker_size_min: 230
+min_sample_reads: 500
 
 skip_cutadapt: true
 
