@@ -9,7 +9,8 @@ process RAREFY_RUNS {
 
     publishDir "${params.outdir}/runs/${meta.run}/dada2",
         mode: params.publish_dir_mode,
-        pattern: "*.tsv.gz"
+        pattern: "*.tsv.gz",
+        enabled: params.publish_all_runs
 
 
     input:
