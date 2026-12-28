@@ -12,11 +12,6 @@ process SUMMARISE_RUN {
         pattern: "*.csv",
         enabled: params.publish_all_runs
 
-    publishDir "${params.outdir}/best_run/${meta.run}",
-        mode: "$params.publish_dir_mode",
-        pattern: "*.csv",
-        enabled: "${meta.run_type=='suggested'}"
-
 
     input:
     tuple val(meta), path(stats), path(asv), path(tax)

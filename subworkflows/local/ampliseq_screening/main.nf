@@ -151,7 +151,7 @@ workflow AMPLISEQ_SCREENING {
 
 
     // Run simplified version of ampliseq
-    AMPLISEQ_SIMPLIFIED(ch_samplesheet_subset, ch_params)
+    AMPLISEQ_SIMPLIFIED(ch_samplesheet_subset, ch_params, false)
 
     ch_runs_summary = AMPLISEQ_SIMPLIFIED.out.runs_summary
     ch_runs_asv_table = AMPLISEQ_SIMPLIFIED.out.runs_asv_table
@@ -179,8 +179,8 @@ workflow AMPLISEQ_SCREENING {
         // Filter outputs to get best run data
         ch_runs_asv_table
             .map { meta, file -> [meta.run, meta, file] }
-            .join( ch_best_run.map { run -> [run, "suggested"] }, by: 0)
-            .map { run, meta, file, _ -> [meta, file] }
+            .join( ch_best_run.map { run -> [run] } )
+            .map { run, meta, file -> [meta, file] }
             .set { ch_best_tsv }
 
     } else {
@@ -211,11 +211,8 @@ workflow AMPLISEQ_SCREENING {
             .map {run, trunclenf, trunclenr, run_type -> [run, trunclenf, trunclenr] }
             .join( ch_best_run_annotated )
 
-        // Re-run AMPLISEQ_SIMPLIFIED with updated metadata (will use cached results but publish properly)
-        //AMPLISEQ_SIMPLIFIED_RERUN(ch_samplesheet, ch_params_best)
-        
-        // Update the output channels to use the second run's outputs
-        //ch_best_tsv = AMPLISEQ_SIMPLIFIED_RERUN.out.runs_asv_table
+        // Re-run the suggested run on all samples and publish it to best_run/
+        AMPLISEQ_SIMPLIFIED_RERUN(ch_samplesheet, ch_params_best, true)
     
     }
 

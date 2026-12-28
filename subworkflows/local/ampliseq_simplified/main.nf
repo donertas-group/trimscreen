@@ -110,6 +110,7 @@ workflow AMPLISEQ_SIMPLIFIED {
     take:
     ch_samplesheet
     ch_params
+    is_rerun // boolean: true when re-running the suggested run on all samples
     //trunclenf
     //trunclenr
 
@@ -231,7 +232,7 @@ workflow AMPLISEQ_SIMPLIFIED {
 
     // When including quality based trimming
 
-    if (params.add_quality_based_trimming) {//&& should not run when rerunning with all samples
+    if (params.add_quality_based_trimming && !is_rerun) { // reference run, screening only
         ch_trimmed_reads
             .map { meta, reads -> 
             def new_meta = meta + [ sample: meta.id, run: "run_qualitybased", run_type: "quality_based"]
@@ -422,7 +423,7 @@ workflow AMPLISEQ_SIMPLIFIED {
     //
     softwareVersionsToYAML(ch_versions)
         .collectFile(
-            storeDir: "${params.outdir}/pipeline_info",
+            storeDir: is_rerun ? "${params.outdir}/best_run/pipeline_info" : "${params.outdir}/pipeline_info",
             name: 'software_versions.yml',
             sort: true,
             newLine: true
