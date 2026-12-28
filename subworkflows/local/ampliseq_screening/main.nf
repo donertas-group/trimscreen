@@ -41,18 +41,41 @@ workflow AMPLISEQ_SCREENING {
     trunclenf_range = params.trunclenf_range ?: ""
     trunclenr_range = params.trunclenr_range ?: ""
 
-    ch_read_length = ch_samplesheet
-            .first()
-            .map { meta, readfw, readrv -> 
-                // Return the first FASTQ file (readfw)
-                return readfw
+    // restrict to samples only
+    if (params.metadata) {
+        ch_samplesheet_samples = ch_samplesheet
+            .map { meta, read1, read2 -> [meta.id, [meta, read1, read2]] }
+            .join (ch_metadata_samples)
+            .map { id, tuple, replicated -> [tuple, replicated] }            
+    
+    } else {     
+        ch_samplesheet_samples = ch_samplesheet.map { tuple -> [tuple, false] } 
+    }
+
+    // Read length per sample: longest of the first 1000 forward reads, as single reads can be much shorter.
+    // The shortest of these values is used for screening, so that the lengths suit all samples.
+    ch_read_length = ch_samplesheet_samples
+        .map { sample, replicated -> [sample[0].id, sample[1]] }
+        .splitFastq(record: true, limit: 1000, elem: 1)
+        .map { id, record -> [id, record.readString.length()] }
+        .groupTuple()
+        .map { id, lengths -> [id, lengths.max()] }
+        .toList()
+        .map { sample_lengths ->
+            if (!sample_lengths) {
+                error "Could not determine the read length: no reads found. Please check that the FASTQ files are not empty and that the sample names in `--input` and `--metadata` match."
             }
-            .splitFastq(record: true, limit: 1)
-            .map { record -> record.readString.length() }
-        
+            def shortest = sample_lengths.min { item -> item[1] }
+            def longest = sample_lengths.max { item -> item[1] }
+            if (shortest[1] != longest[1]) {
+                log.warn "Samples have different read lengths, from ${shortest[1]} (${shortest[0]}) to ${longest[1]} (${longest[0]}). The shortest is used for screening."
+            }
+            return shortest[1]
+        }
+
     // Report extracted read length:
     ch_read_length.subscribe { read_len ->
-        log.info "Read length extracted from samplesheet: ${read_len}"
+        log.info "Read length used for screening: ${read_len}"
     }
 
     GENERATE_PARAMS (
@@ -79,17 +102,6 @@ workflow AMPLISEQ_SCREENING {
         .unique()
 
     subset_samples = params.subset_samples ?: false
-
-    // restrict to samples only
-    if (params.metadata) {
-        ch_samplesheet_samples = ch_samplesheet
-            .map { meta, read1, read2 -> [meta.id, [meta, read1, read2]] }
-            .join (ch_metadata_samples)
-            .map { id, tuple, replicated -> [tuple, replicated] }            
-    
-    } else {     
-        ch_samplesheet_samples = ch_samplesheet.map { tuple -> [tuple, false] } 
-    }
 
     ch_samplesheet_subset = ch_samplesheet_samples.collect()
         .combine (ch_is_best_run)

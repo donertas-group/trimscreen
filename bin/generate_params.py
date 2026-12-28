@@ -94,6 +94,13 @@ def run_mandatory_algorithm(args):
         if f + r >= total_min
     ]
 
+    if not valid_combinations:
+        sys.exit(
+            f"ERROR: No trimming lengths to screen. With a read length of {max_val}, forward and reverse reads "
+            f"cannot reach the {total_min} bases needed to overlap (marker_size_min + minimum_overlap + 10). "
+            "Check --marker_size_min, or decrease --minimum_overlap or --screen_interval."
+        )
+
     run_data = [{"run": f"run_{f:03d}{r:03d}", "trunclenf": f, "trunclenr": r, "run_type": "screened"} for f, r in valid_combinations]
 
     os.makedirs(args.outdir, exist_ok=True)
