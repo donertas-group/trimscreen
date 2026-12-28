@@ -76,10 +76,6 @@
             "description": "Parameters which enable/disable certain steps used in the workflow.",
             "default": "",
             "properties": {
-                "preprocessing": {
-                    "type": "boolean",
-                    "description": "If preprocessing with fastp should be turned on."
-                },
                 "classification_bbduk": {
                     "type": "boolean",
                     "description": "Signifies that bbduk is used in the classification process. Can be combined with the 'classification_kraken2' parameter to run both."
@@ -96,10 +92,6 @@
                     "type": "boolean",
                     "description": "If the filtered reads should be classified with kraken2."
                 },
-                "filter_with_classification": {
-                    "type": "boolean",
-                    "description": "When a validation via blastn is wanted but the filtering should use the IDs from the classification process."
-                },
                 "enable_filter": {
                     "type": "boolean",
                     "description": "If the filtering step should be carried out.",
@@ -108,11 +100,6 @@
                 "output_removed_reads": {
                     "type": "boolean",
                     "description": "If the removed reads should also be written to the output folder."
-                },
-                "filter_trimmed": {
-                    "type": "boolean",
-                    "description": "If the pre-processed reads should be used by the filter.",
-                    "help_text": "If set to `True` the the pre-proccesed reads are used for filtering. Else the raw reads are used."
                 },
                 "save_intermediates": {
                     "type": "boolean",
