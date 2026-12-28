@@ -1,5 +1,3 @@
 sampleID,condition,replicated,bio_sample
-sampleID_1,sample,TRUE,S1
-sampleID_1a,sample,TRUE,S1
-sampleID_2,sample,FALSE,S2
-sampleID_2a,control,FALSE,S2a
+metaID_82,sample,TRUE,MB
+metaID_83,sample,TRUE,MB

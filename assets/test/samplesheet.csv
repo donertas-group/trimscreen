@@ -1,5 +1,3 @@
 sampleID,forwardReads,reverseReads
-sampleID_1,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1_S103_L001_R1_001.fastq.gz,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1_S103_L001_R2_001.fastq.gz
-sampleID_1a,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R1_001.fastq.gz,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R2_001.fastq.gz
-sampleID_2,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2_S115_L001_R1_001.fastq.gz,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2_S115_L001_R2_001.fastq.gz
-sampleID_2a,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2a_S115_L001_R1_001.fastq.gz,https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2a_S115_L001_R2_001.fastq.gz
+metaID_82,https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR777/ERR777734/ERR777734_1.fastq.gz,https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR777/ERR777734/ERR777734_2.fastq.gz
+metaID_83,https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR777/ERR777735/ERR777735_1.fastq.gz,https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR777/ERR777735/ERR777735_2.fastq.gz
