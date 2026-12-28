@@ -237,6 +237,16 @@ def validateInputParameters() {
     }
 
     //
+    // Re-run of the suggested run
+    //
+    if (params.rerun_best_run && params.skip_run_comparison) {
+        log.warn "--rerun_best_run is ignored because --skip_run_comparison is set: no run is suggested."
+    }
+    if (!params.rerun_best_run && !params.skip_run_comparison) {
+        log.info "--rerun_best_run is false: the suggested run is reported in compare_runs/report.txt, but not re-run on all samples."
+    }
+
+    //
     // ASV length limits
     //
     if (params.min_len_asv && params.max_len_asv && (params.min_len_asv > params.max_len_asv)) {

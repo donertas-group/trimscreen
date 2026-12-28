@@ -2,7 +2,6 @@ include { AMPLISEQ_SIMPLIFIED                                       } from '../a
 include { AMPLISEQ_SIMPLIFIED as AMPLISEQ_SIMPLIFIED_RERUN          } from '../ampliseq_simplified/main'
 include { GENERATE_PARAMS                                           } from '../../../modules/local/generate_params'
 include { COMPARE_RUNS                                              } from '../../../subworkflows/local/compare_runs/main'
-include { CREATE_LINK                                               } from '../../../modules/local/create_link'
 
 
 // Input
@@ -179,32 +178,16 @@ workflow AMPLISEQ_SCREENING {
             .flatten()
             .set{ ch_best_run }
 
-        // Filter outputs to get best run data
-        ch_runs_asv_table
-            .map { meta, file -> [meta.run, meta, file] }
-            .join( ch_best_run.map { run -> [run] } )
-            .map { run, meta, file -> [meta, file] }
-            .set { ch_best_tsv }
-
     } else {
-        // If comparison is skipped, output all runs
-        ch_best_tsv = ch_runs_asv_table
+        // No run is suggested if comparison is skipped
         ch_best_run = Channel.empty()
     }
 
 
     //
+    // SUBWORKFLOW: Re-run the suggested run on all samples (including controls)
     //
-    //
-
-    if (!params.skip_run_comparison && !params.subset_samples && params.publish_all_runs) { 
-
-        // Create links to best runs
-        ch_best_tsv.collect().map { it[0] }
-            .set { ch_best_for_link }
-        CREATE_LINK ( ch_best_for_link )
-
-    } else if (!params.skip_run_comparison) {
+    if (params.rerun_best_run && !params.skip_run_comparison) {
 
         // Create updated metadata channel with run_type = "suggested" for best runs
         ch_best_run_annotated = ch_best_run
@@ -229,7 +212,6 @@ workflow AMPLISEQ_SCREENING {
     runs_summary     = AMPLISEQ_SIMPLIFIED.out.runs_summary
     runs_asv_table   = AMPLISEQ_SIMPLIFIED.out.runs_asv_table
     runs_asv_tax     = AMPLISEQ_SIMPLIFIED.out.runs_asv_tax
-    best_asv_table   = ch_best_tsv
     best_asv_fasta   = ch_best_fasta
     comparison_results = params.skip_run_comparison ? Channel.empty() : COMPARE_RUNS.out
     */

@@ -87,6 +87,7 @@ nextflow run trimscreen \
 # General
     `publish_all_runs`:         default = false
     `subset_samples`:           default  = null
+    `rerun_best_run`:           default = true. Re-runs the suggested run on all samples (including controls) and writes to `best_run/<run>_all_samples`
         
 # Screening parameters
     `minimum_overlap`:           default = 20

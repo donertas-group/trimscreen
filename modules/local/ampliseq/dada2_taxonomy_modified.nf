@@ -11,19 +11,19 @@ process DADA2_TAXONOMY {
     publishDir "${params.outdir}/runs/${meta.run}/dada2/args",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: params.publish_all_runs
+        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
 
     publishDir "${params.outdir}/runs/${meta.run}/dada2",
         mode: params.publish_dir_mode,
         pattern: "*.tsv.gz",
-        enabled: params.publish_all_runs
+        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
 
-    publishDir "${params.outdir}/best_run/${meta.run}/dada2/args",
+    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/args",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
         enabled: "${meta.run_type=='suggested'}"
 
-    publishDir "${params.outdir}/best_run/${meta.run}/dada2",
+    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2",
         mode: params.publish_dir_mode,
         pattern: "*.tsv.gz",
         enabled: "${meta.run_type=='suggested'}"

@@ -35,7 +35,13 @@
                 },
                 "publish_all_runs": {
                     "type": "boolean",
-                    "description": "If outputs of all runs screened should be published to ourdir."
+                    "description": "If outputs of all runs screened should be published to outdir."
+                },
+                "rerun_best_run": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "If the suggested run should be re-run on all samples, including controls.",
+                    "help_text": "Results are written to `best_run/<run>_all_samples`. Ignored if `--skip_run_comparison` is set."
                 },
                 "FW_primer": {
                     "type": "string",

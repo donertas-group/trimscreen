@@ -11,9 +11,9 @@ process DADA2_MERGE {
     publishDir "${params.outdir}/runs/${meta.run}/dada2",
         mode: params.publish_dir_mode,
         saveAs: { filename -> filename == 'versions.yml' ? null : filename },
-        enabled: params.publish_all_runs
+        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
 
-    publishDir "${params.outdir}/best_run/${meta.run}/dada2",
+    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2",
         mode: params.publish_dir_mode,
         saveAs: { filename -> filename == 'versions.yml' ? null : filename },
         enabled: "${meta.run_type=='suggested'}"

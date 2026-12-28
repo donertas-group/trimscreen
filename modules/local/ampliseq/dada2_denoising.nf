@@ -12,19 +12,19 @@ process DADA2_DENOISING {
     publishDir "${params.outdir}/runs/${meta.run}/dada2/args",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: params.publish_all_runs
+        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
 
     publishDir "${params.outdir}/runs/${meta.run}/dada2/log",
         mode: params.publish_dir_mode,
         pattern: "*.log",
-        enabled: params.publish_all_runs
+        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
 
-    publishDir "${params.outdir}/best_run/${meta.run}/dada2/args",
+    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/args",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
         enabled: "${meta.run_type=='suggested'}"
 
-    publishDir "${params.outdir}/best_run/${meta.run}/dada2/log",
+    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/log",
         mode: params.publish_dir_mode,
         pattern: "*.log",
         enabled: "${meta.run_type=='suggested'}"
