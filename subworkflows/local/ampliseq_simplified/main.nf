@@ -261,19 +261,12 @@ workflow AMPLISEQ_SIMPLIFIED {
 
 // Filter out the failed error models BEFORE joining with reads
     DADA2_ERR.out.errormodel
-        .branch { meta, rds ->
-            // Convert the rds path(s) to a list and check each one
-            def rdsList = rds instanceof List ? rds : [rds]
-            
-            // This R script returns 'failed' if ANY rds file contains NULL
-            def rdsCheckCmd = [
-                "Rscript", "-e", 
-                "results <- sapply(c('${rdsList.join("','")}'), function(f) is.null(readRDS(f))); cat(if(any(results)) 'failed' else 'passed')"
-            ]
-            def checkResult = rdsCheckCmd.execute().text.trim()
-            
-            passed: checkResult == "passed"
-            failed: checkResult == "failed"
+        .branch { meta, rds, status ->
+            // status is written by DADA2_ERR; anything but 'passed' counts as failed
+            passed: status.text.trim() == "passed"
+                return [meta, rds]
+            failed: true
+                return [meta, rds]
         }
         .set { ch_err_branched }
 
@@ -300,14 +293,11 @@ workflow AMPLISEQ_SIMPLIFIED {
     ch_versions = ch_versions.mix(DADA2_DENOISING.out.versions)
 
     DADA2_DENOISING.out.seqtab
-        .branch {meta, rds ->
-            def cmd = ["Rscript", "-e", 
-                "obj <- readRDS('${rds}'); cat(if(length(obj) == 0) 'empty' else 'passed')"
-            ]
-            def result = cmd.execute().text.trim()
-            passed: result == "passed"
+        .branch { meta, rds, status ->
+            // status is written by DADA2_DENOISING; anything but 'passed' counts as failed
+            passed: status.text.trim() == "passed"
                 return [meta, rds]
-            failed: result == "empty"
+            failed: true
                 return [meta, rds]
         }
         .set { ch_denoised_seqtab }

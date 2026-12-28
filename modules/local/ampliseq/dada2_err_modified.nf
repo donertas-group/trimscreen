@@ -54,7 +54,7 @@ process DADA2_ERR {
 
     output:
     // RDS is mandatory for downstream, but we handle its "emptiness" in the workflow
-    tuple val(meta), path("*.err.rds")            , emit: errormodel
+    tuple val(meta), path("*.err.rds"), path("err_status.txt"), emit: errormodel
     // All these must be optional so Nextflow doesn't crash if the R block is skipped
     tuple val(meta), path("*.err.pdf")            , emit: pdf, optional: true
     tuple val(meta), path("*.err.svg")            , emit: svg, optional: true
@@ -88,6 +88,7 @@ process DADA2_ERR {
         """
         fnFs <- sort(list.files(".", pattern = ".filt.fastq.gz", full.names = TRUE))
         errF <- safe_learn(fnFs, "${prefix}.err.rds")
+        cat(if (is.null(errF)) "failed" else "passed", file = "err_status.txt")
         
         if(!is.null(errF)){
             # Generate PDF
@@ -104,6 +105,7 @@ process DADA2_ERR {
         
         errF <- safe_learn(fnFs, "${prefix}_1.err.rds")
         errR <- safe_learn(fnRs, "${prefix}_2.err.rds")
+        cat(if (is.null(errF) || is.null(errR)) "failed" else "passed", file = "err_status.txt")
         
         if(!is.null(errF) && !is.null(errR)){
             pdf("${prefix}_1.err.pdf"); plotErrors(errF, nominalQ = TRUE); dev.off()

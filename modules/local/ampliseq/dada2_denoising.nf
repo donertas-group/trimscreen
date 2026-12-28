@@ -35,7 +35,7 @@ process DADA2_DENOISING {
 
     output:
     tuple val(meta), path("*.dada.rds")   , emit: denoised
-    tuple val(meta), path("*.seqtab.rds") , emit: seqtab
+    tuple val(meta), path("*.seqtab.rds"), path("seqtab_status.txt"), emit: seqtab
     tuple val(meta), path("*.mergers.rds"), emit: mergers
     tuple val(meta), path("*.log")        , emit: log
     path "versions.yml"                   , emit: versions
@@ -72,6 +72,7 @@ process DADA2_DENOISING {
         saveRDS(mergers, "${prefix}.mergers.rds")
         seqtab <- makeSequenceTable(mergers)
         saveRDS(seqtab, "${prefix}.seqtab.rds")
+        cat(if (length(seqtab) == 0) "empty" else "passed", file = "seqtab_status.txt")
 
         write.table('dada\t$args', file = "dada.args.txt", row.names = FALSE, col.names = FALSE, quote = FALSE, na = '')
         write.table('mergePairs\t$args2', file = "mergePairs.args.txt", row.names = FALSE, col.names = FALSE, quote = FALSE, na = '')
@@ -95,6 +96,7 @@ process DADA2_DENOISING {
         #make table
         seqtab <- makeSequenceTable(dadaFs)
         saveRDS(seqtab, "${prefix}.seqtab.rds")
+        cat(if (length(seqtab) == 0) "empty" else "passed", file = "seqtab_status.txt")
 
         #dummy file to fulfill output rules
         saveRDS("dummy", "dummy_${prefix}.mergers.rds")
