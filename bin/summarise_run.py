@@ -155,7 +155,7 @@ def process_run(summary_file, asv_file, tax_file, run, metadata):
             rank_counts = valid.groupby(rank)[sample].sum()
 
             if rank_counts.sum() > 0 and len(rank_counts) > 1:
-                sh = np.exp(diversity.alpha.shannon(rank_counts))
+                sh = np.exp(diversity.alpha.shannon(rank_counts, base=np.e))
             else:
                 sh = np.nan
 
