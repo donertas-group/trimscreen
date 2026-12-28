@@ -104,9 +104,12 @@ workflow AMPLISEQ_SCREENING {
             //log.info "DEBUG: first item class = ${all_items[0].getClass()}"
 
             if (subset_samples && run_type == "screened" ) {
-                // Sort so replicates come first, then shuffle within each group
-                def replicates = all_items.findAll { item -> item[1] }.collect { item -> item[0] }.shuffled()
-                def non_replicates = all_items.findAll { item -> !item[1] }.collect { item -> item[0] }.shuffled()
+                // Sort by sample ID first, so that the seeded shuffle does not depend on input order
+                def rng = new Random(params.seed as long)
+                all_items = all_items.sort(false) { item -> item[0][0].id }
+                // Replicates come first, shuffled within each group
+                def replicates = all_items.findAll { item -> item[1] }.collect { item -> item[0] }.shuffled(rng)
+                def non_replicates = all_items.findAll { item -> !item[1] }.collect { item -> item[0] }.shuffled(rng)
                 def sorted_samples = replicates + non_replicates
                 
                 if (subset_samples < sorted_samples.size()) {
