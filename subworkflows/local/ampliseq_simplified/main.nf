@@ -31,9 +31,6 @@ if ( params.dada_ref_taxonomy ) {
         params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) && params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] ? params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] : ""
 } else { taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : "" }
 
-// This tracks tax tables produced during pipeline and each table will be used during phyloseq
-ch_tax_for_phyloseq = Channel.empty()
-
 // channel for reads under quality-based trimming
 ch_filt_reads_q = Channel.empty()
 
@@ -77,7 +74,6 @@ include { FORMAT_FASTAINPUT                         } from '../../../modules/loc
 include { FORMAT_TAXONOMY                           } from '../../../modules/local/ampliseq/format_taxonomy'
 include { FILTER_STATS                              } from '../../../modules/local/ampliseq/filter_stats'
 include { MERGE_STATS as MERGE_STATS_FILTERTAXA     } from '../../../modules/local/ampliseq/merge_stats'
-include { PICRUST                                   } from '../../../modules/local/ampliseq/picrust_modified'
 include { METADATA_ALL                              } from '../../../modules/local/ampliseq/metadata_all'
 include { METADATA_PAIRWISE                         } from '../../../modules/local/ampliseq/metadata_pairwise'
 include { SUMMARY_REPORT                            } from '../../../modules/local/ampliseq/summary_report'
@@ -91,7 +87,6 @@ include { CUTADAPT_WORKFLOW             } from '../../../subworkflows/local/ampl
 include { DADA2_PREPROCESSING           } from '../../../subworkflows/local/ampliseq/dada2_preprocessing_modified'
 include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../subworkflows/local/ampliseq/dada2_preprocessing_modified'
 include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampliseq/dada2_taxonomy_wf'
-include { PHYLOSEQ_WORKFLOW             } from '../../../subworkflows/local/ampliseq/phyloseq_workflow_modified'
 
 
 //
@@ -409,7 +404,6 @@ workflow AMPLISEQ_SIMPLIFIED {
         taxlevels
     ).tax.set { ch_dada2_tax }
     ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)
-        ch_tax_for_phyloseq = ch_tax_for_phyloseq.mix ( ch_dada2_tax.map {meta, file -> [meta, "dada2", file ] } )
 
 
 
@@ -418,31 +412,7 @@ workflow AMPLISEQ_SIMPLIFIED {
     ch_pplace_tax = Channel.empty()
     ch_qiime2_tax = Channel.empty()
 
-    //
-    // MODULE: Predict functional potential of a bacterial community from marker genes with Picrust2
-    //
-
     run_qiime2=false //temporary
-
-    if ( params.picrust ) {
-        PICRUST ( ch_fasta, ch_dada2_asv, "DADA2", "This Picrust2 analysis is based on unfiltered reads from DADA2" ) 
-        ch_versions = ch_versions.mix(PICRUST.out.versions)
-    } 
-
-
-
-    //
-    // SUBWORKFLOW: Create phyloseq objects
-    //
-    ch_tree_for_phyloseq = []
-    PHYLOSEQ_WORKFLOW (
-        ch_tax_for_phyloseq, 
-        ch_dada2_asv, 
-        ch_metadata.ifEmpty([]),
-        ch_tree_for_phyloseq,
-        false//replacing: run_qiime2
-    )
-    ch_versions = ch_versions.mix(PHYLOSEQ_WORKFLOW.out.versions.first())
 
 
 
@@ -576,9 +546,7 @@ workflow AMPLISEQ_SIMPLIFIED {
             run_qiime2 && params.ancom && params.metadata ? QIIME2_ANCOM.out.ancom.collect().ifEmpty( [] ) : [],
             run_qiime2 && params.ancombc && params.metadata ? QIIME2_ANCOM.out.ancombc.collect().ifEmpty( [] ) : [],
             run_qiime2 && params.ancombc_formula && params.metadata ? QIIME2_ANCOM.out.ancombc_formula.collect().ifEmpty( [] ) : [],
-            params.picrust ? PICRUST.out.pathways.ifEmpty( [] ) : [],
-            params.sbdiexport ? SBDIEXPORT.out.sbditables.mix(SBDIEXPORTREANNOTATE.out.sbdiannottables).collect().ifEmpty( [] ) : [],
-            !params.skip_taxonomy ? PHYLOSEQ_WORKFLOW.out.rds.map{meta,info,rds -> [rds]}.collect().ifEmpty( [] ) : []//meta before info is newly added but not tested
+            params.sbdiexport ? SBDIEXPORT.out.sbditables.mix(SBDIEXPORTREANNOTATE.out.sbdiannottables).collect().ifEmpty( [] ) : []
         )
         ch_versions    = ch_versions.mix(SUMMARY_REPORT.out.versions)
     }

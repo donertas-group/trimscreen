@@ -55,7 +55,6 @@ marker_size_min: 440
 step_size: 5
 
 publish_all_runs: false
-picrust: true
 ```
 `enable_filter`: whether host sequence removal should be performed. If set to `true`:
 `classification_bbduk`: whether bbduk should be run.
