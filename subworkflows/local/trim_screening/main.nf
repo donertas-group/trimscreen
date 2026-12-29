@@ -40,8 +40,8 @@ workflow TRIM_SCREENING {
     trunclenf_range = params.trunclenf_range ?: ""
     trunclenr_range = params.trunclenr_range ?: ""
 
-    // restrict to samples only
-    if (params.metadata) {
+    // restrict to samples only; without screening there is no re-run on all samples, so controls are kept
+    if (params.metadata && !params.skip_trim_screening) {
         ch_samplesheet_samples = ch_samplesheet
             .map { meta, read1, read2 -> [meta.id, [meta, read1, read2]] }
             .join (ch_metadata_samples)
@@ -142,7 +142,9 @@ workflow TRIM_SCREENING {
                 }
             } else {
                 def all_samples = all_items.collect { item -> item[0]}
-                log.info "Using all ${all_samples.size()} non-control samples for screening"
+                log.info params.skip_trim_screening ?
+                    "Screening is skipped: processing all ${all_samples.size()} samples, including controls" :
+                    "Using all ${all_samples.size()} non-control samples for screening"
                 return all_samples
             }
         }

@@ -968,7 +968,7 @@
             "properties": {
                 "skip_trim_screening": {
                     "type": "boolean",
-                    "description": "If screening trimming parameters should be skipped. Requires `--skip_run_comparison`, and fixed lengths (`--trunclenf` and `--trunclenr`), `--add_quality_based_trimming`, or both."
+                    "description": "If screening trimming parameters should be skipped. Requires `--skip_run_comparison`, and fixed lengths (`--trunclenf` and `--trunclenr`), `--add_quality_based_trimming`, or both. All samples are processed, including controls."
                 },
                 "skip_run_comparison": {
                     "type": "boolean",
