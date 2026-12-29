@@ -58,8 +58,8 @@
                 "metadata": {
                     "type": "string",
                     "format": "file-path",
-                    "description": "Path to metadata sheet, when missing most downstream analysis are skipped (barplots, PCoA plots, ...).",
-                    "help_text": "This is optional, but for performing downstream analysis such as barplots, diversity indices or differential abundance testing, a metadata file is essential.\n\nRelated parameter:\n- `--metadata_category` (optional) to choose columns that are used for testing significance\n\nFor example:\n\n```bash\n--metadata \"path/to/metadata.tsv\"\n```\n\nPlease note the following requirements:\n\n1. The path must be enclosed in quotes\n2. The metadata file has to follow the QIIME2 specifications (https://docs.qiime2.org/2021.2/tutorials/metadata/)\n\nThe first column in the tab-separated metadata file is the sample identifier column (required header: `ID`) and defines the sample or feature IDs associated with your study. In addition to the sample identifier column, the metadata file is required to have at least one column with multiple different non-numeric values but not all unique.\n**NB**: without additional columns there might be no groupings for the downstream analyses.\n\nSample identifiers should be 36 characters long or less, and also contain only ASCII alphanumeric characters (i.e. in the range of [a-z], [A-Z], or [0-9]), or the dash (-) character. For downstream analysis, by default all numeric columns, blanks or NA are removed, and only columns with multiple different values but not all unique are selected.\n\nThe columns which are to be assessed can be specified by `--metadata_category`. If `--metadata_category` isn't specified than all columns that fit the specification are automatically chosen.",
+                    "description": "Path to the metadata sheet (CSV), which marks samples and controls.",
+                    "help_text": "Columns: `sampleID`, `condition` (`sample` or `control`), `replicated` (`TRUE` or `FALSE`) and `bio_sample`. Controls are not used for the screening. If no metadata sheet is given, all samples are screened.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "email": {
@@ -245,24 +245,6 @@
                 }
             }
         },
-        "generate_samplesheet_options": {
-            "title": "Downstream pipeline samplesheet generation options",
-            "type": "object",
-            "fa_icon": "fas fa-university",
-            "description": "Options for generating input samplesheets for complementary downstream pipelines.",
-            "properties": {
-                "generate_downstream_samplesheets": {
-                    "type": "boolean",
-                    "description": "Turn on generation of samplesheets for downstream pipelines."
-                },
-                "generate_pipeline_samplesheets": {
-                    "type": "string",
-                    "default": "taxprofiler,mag",
-                    "description": "Specify a comma separated string in quotes to specify which pipeline to generate a samplesheet for.",
-                    "pattern": "^(taxprofiler|mag)(?:,(taxprofiler|mag)){0,1}"
-                }
-            }
-        },
         "screening_parameter_input": {
             "title": "Parameters related to screening of different trimming lengths",
             "type": "object",
@@ -271,14 +253,12 @@
             "properties": {
                 "trunclenf_range": {
                     "type": ["string", "integer"],
-                    "default": "190:5:300",
-                    "description": ".",
+                    "description": "Trimming lengths to screen for forward reads, as min:interval:max, value1,value2 or a single value.",
                     "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"
                 },
                 "trunclenr_range": {
                     "type": ["string", "integer"],
-                    "default": "190:5:300",
-                    "description": ".",
+                    "description": "Trimming lengths to screen for reverse reads, as min:interval:max, value1,value2 or a single value.",
                     "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"
                 },
                 "marker_size_min": {
@@ -287,7 +267,7 @@
                 },
                 "minimum_overlap": {
                     "type": "integer",
-                    "default": 50,
+                    "default": 20,
                     "description": "Minimum overlap for paired-end reads merging."
                 },
                 "min_sample_reads": {
@@ -301,11 +281,6 @@
                     "type": "integer",
                     "default": 10,
                     "description": "Fixed difference between two consecutive values of a trimming parameter."
-                },
-                "read_length": {
-                    "type": "integer",
-                    "default": 250,
-                    "description": "Read length in raw fastq files."
                 },
                 "add_quality_based_trimming": {
                     "type": "boolean",
@@ -335,30 +310,11 @@
                     "description": "If data is single-ended IonTorrent reads instead of Illumina",
                     "fa_icon": "fas fa-align-justify"
                 },
-                "single_end": {
-                    "type": "boolean",
-                    "description": "If data is single-ended Illumina reads instead of paired-end",
-                    "help_text": "When using a sample sheet with `--input` containing forward and reverse reads, specifying `--single_end` will only extract forward reads and treat the data as single ended instead of extracting forward and reverse reads.",
-                    "fa_icon": "fas fa-align-left"
-                },
                 "illumina_pe_its": {
                     "type": "boolean",
                     "description": "If analysing ITS amplicons or any other region with large length variability with Illumina paired end reads",
                     "help_text": "This will cause the pipeline to\n- not truncate input reads if not `--trunclenf` and `--trunclenr` are overwriting defaults\n- remove reverse complement primers from the end of reads in case the read length exceeds the amplicon length",
                     "fa_icon": "fas fa-align-justify"
-                },
-                "multiple_sequencing_runs": {
-                    "type": "boolean",
-                    "description": "If using `--input_folder`: samples were sequenced in multiple sequencing runs",
-                    "help_text": "Expects one sub-folder per sequencing run in the folder specified by `--input_folder` containing sequencing data of the specific run.\nSample identifiers are taken from sequencing files, specifically the string before the first underscore will be the sample ID. Sample IDs across all sequencing runs (all sequencing files) have to be unique. If this is not the case, please use a sample sheet as input instead.\n\nExample for input data organization:\n\n```bash\ndata\n  |-run1\n  |  |-sample1_1_L001_R1_001.fastq.gz\n  |  |-sample1_1_L001_R2_001.fastq.gz\n  |  |-sample2_1_L001_R1_001.fastq.gz\n  |  |-sample2_1_L001_R2_001.fastq.gz\n  |\n  |-run2\n     |-sample3_1_L001_R1_001.fastq.gz\n     |-sample3_1_L001_R2_001.fastq.gz\n     |-sample4_1_L001_R1_001.fastq.gz\n     |-sample4_1_L001_R2_001.fastq.gz\n```\n\nExample command to analyze this data in one pipeline run:\n\n```bash\nnextflow run nf-core/ampliseq \\\n    -profile singularity \\\n    --input_folder \"data\" \\\n    --FW_primer \"GTGYCAGCMGCCGCGGTAA\" \\\n    --RV_primer \"GGACTACNVGGGTWTCTAAT\" \\\n    --metadata \"data/Metadata.tsv\" \\\n    --multiple_sequencing_runs\n```",
-                    "fa_icon": "fas fa-running"
-                },
-                "extension": {
-                    "type": "string",
-                    "default": "/*_R{1,2}_001.fastq.gz",
-                    "description": "If using `--input_folder`: naming of sequencing files",
-                    "help_text": "Indicates the naming of sequencing files (default: `\"/*_R{1,2}_001.fastq.gz\"`).\n\nPlease note:\n\n1. The prepended slash (`/`) is required\n2. The star (`*`) is the required wildcard for sample names\n3. The curly brackets (`{}`) enclose the orientation for paired end reads, separated by a comma (`,`).\n4. The pattern must be enclosed in quotes\n\nFor example for one sample (name: `1`) with forward (file: `1_a.fastq.gz`) and reverse (file: `1_b.fastq.gz`) reads in folder `data`:\n\n```bash\n--input_folder \"data\" --extension \"/*_{a,b}.fastq.gz\"\n```",
-                    "fa_icon": "fab fa-amilia"
                 },
                 "min_read_counts": {
                     "type": "integer",
@@ -371,7 +327,8 @@
                     "type": "boolean",
                     "description": "Ignore input files with too few reads.",
                     "help_text": "Ignore input files with less reads than specified by `--min_read_counts` and continue the pipeline without those samples.",
-                    "fa_icon": "fas fa-arrow-right"
+                    "fa_icon": "fas fa-arrow-right",
+                    "default": true
                 }
             },
             "fa_icon": "fas fa-align-justify"
@@ -485,7 +442,8 @@
                     "type": "boolean",
                     "description": "Ignore files with too few reads after quality filtering.",
                     "help_text": "Ignore files with fewer reads than specified by `--min_read_counts` after trimming and continue the pipeline without those samples. Please review all quality trimming and filtering options before using this parameter. For example, one sample with shorter sequences than other samples might loose all sequences due to minimum length requirements by read truncation (see --trunclenf).",
-                    "fa_icon": "fas fa-arrow-right"
+                    "fa_icon": "fas fa-arrow-right",
+                    "default": true
                 }
             },
             "fa_icon": "fas fa-ban"
@@ -516,39 +474,6 @@
             "description": "ASV post-processing takes place after ASV computation but before taxonomic assignment, it will affect all downstream processes",
             "default": "",
             "properties": {
-                "vsearch_cluster": {
-                    "type": "boolean",
-                    "description": "Post-cluster ASVs with VSEARCH",
-                    "help_text": "ASVs will be clustered with VSEARCH using the id value found in `--vsearch_cluster_id`."
-                },
-                "vsearch_cluster_id": {
-                    "type": "number",
-                    "default": 0.97,
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Pairwise Identity value used when post-clustering ASVs if `--vsearch_cluster` option is used (default: 0.97).",
-                    "help_text": "Lowering or increasing this value can change the number ASVs left over after clustering."
-                },
-                "filter_ssu": {
-                    "type": "string",
-                    "description": "Enable SSU filtering. Comma separated list of kingdoms (domains) in Barrnap, a combination (or one) of \"bac\", \"arc\", \"mito\", and \"euk\". ASVs that have their lowest evalue in that kingdoms are kept.",
-                    "enum": [
-                        "bac,arc,mito,euk",
-                        "bac",
-                        "arc",
-                        "mito",
-                        "euk",
-                        "bac,arc",
-                        "bac,mito",
-                        "bac,euk",
-                        "arc,mito",
-                        "arc,euk",
-                        "mito,euk",
-                        "bac,arc,mito",
-                        "bac,mito,euk",
-                        "arc,mito,euk"
-                    ]
-                },
                 "min_len_asv": {
                     "type": "integer",
                     "description": "Minimal ASV length",
@@ -558,28 +483,6 @@
                     "type": "integer",
                     "description": "Maximum ASV length",
                     "help_text": "Remove ASV that are above the maximum length threshold (default: filter is disabled, otherwise 1000000). Lowering the threshold might reduce false positive ASVs (e.g. PCR off-targets)."
-                },
-                "filter_codons": {
-                    "type": "boolean",
-                    "description": "Filter ASVs based on codon usage",
-                    "help_text": "ASVs will be filtered to contain no stop codon in their coding sequence and that their length is a multiple of 3."
-                },
-                "orf_start": {
-                    "type": "integer",
-                    "default": 1,
-                    "description": "Starting position of codon tripletts",
-                    "help_text": "By default, when `--filter_codons` is set, the codons start from the first position of the ASV sequences. The start of the codons can be changed to any position."
-                },
-                "orf_end": {
-                    "type": "integer",
-                    "description": "Ending position of codon tripletts",
-                    "help_text": "By default, when `--filter_codons` is set, the codons are checked until the end of the ASV sequences. If you would like to change this setting, you can specify until which position of the ASV sequences the codon triplets are checked.\n\nPlease note that the length of the ASV from the beginning or from the `--orf_start` until this position must be a multiple of 3."
-                },
-                "stop_codons": {
-                    "type": "string",
-                    "default": "TAA,TAG",
-                    "description": "Define stop codons",
-                    "help_text": "By default, when `--filter_codons` is set, the codons `TAA,TAG` are set as stop codons. Here you can specify any comma-separated list of codons to be used as stop codons, e.g. `--stop_codons \"TAA,TAG,TGA\"`"
                 }
             },
             "fa_icon": "fas fa-filter"
@@ -634,19 +537,9 @@
                         "zehr-nifh=2.5.0"
                     ]
                 },
-                "dada_ref_tax_custom": {
-                    "type": "string",
-                    "help_text": "Overwrites `--dada_ref_taxonomy`. Either `--skip_dada_addspecies` (no species annotation) or `--dada_ref_tax_custom_sp` (species annotation) is additionally required. Consider also setting `--dada_assign_taxlevels`.\n\nMust be compatible to DADA2's assignTaxonomy function: 'Can be compressed. This reference fasta file should be formatted so that the id lines correspond to the taxonomy (or classification) of the associated sequence, and each taxonomic level is separated by a semicolon.' See also https://rdrr.io/bioc/dada2/man/assignTaxonomy.html",
-                    "description": "Path to a custom DADA2 reference taxonomy database"
-                },
-                "dada_ref_tax_custom_sp": {
-                    "type": "string",
-                    "help_text": "Requires `--dada_ref_tax_custom`. Must be compatible to DADA2's addSpecies function: 'Can be compressed. This reference fasta file should be formatted so that the id lines correspond to the genus-species binomial of the associated sequence.' See also https://rdrr.io/bioc/dada2/man/addSpecies.html",
-                    "description": "Path to a custom DADA2 reference taxonomy database for species assignment"
-                },
                 "dada_assign_taxlevels": {
                     "type": "string",
-                    "help_text": "Typically useful when providing a custom DADA2 reference taxonomy database with `--dada_ref_tax_custom`. If DADA2's addSpecies is used (default), the last element(s) of the comma separated string must be 'Genus' or 'Genus,Species'.",
+                    "help_text": "If DADA2's addSpecies is used, the last element(s) of the comma separated string must be 'Genus' or 'Genus,Species'.",
                     "description": "Comma separated list of taxonomic levels used in DADA2's assignTaxonomy function"
                 },
                 "cut_dada_ref_taxonomy": {
@@ -664,104 +557,6 @@
                     "help_text": "Reverse-complement of each sequences will be used for classification if it is a better match to the reference sequences than the forward sequence.",
                     "description": "If reverse-complement of each sequences will be also tested for classification"
                 },
-                "pplace_tree": {
-                    "type": "string",
-                    "description": "Newick file with reference phylogenetic tree. Requires also `--pplace_aln` and `--pplace_model`."
-                },
-                "pplace_aln": {
-                    "type": "string",
-                    "description": "File with reference sequences. Requires also `--pplace_tree` and `--pplace_model`."
-                },
-                "pplace_model": {
-                    "type": "string",
-                    "description": "Phylogenetic model to use in placement, e.g. 'LG+F' or 'GTR+I+F'. Requires also `--pplace_tree` and `--pplace_aln`."
-                },
-                "pplace_alnmethod": {
-                    "type": "string",
-                    "description": "Method used for alignment, \"hmmer\" or \"mafft\"",
-                    "default": "hmmer",
-                    "enum": ["hmmer", "mafft"]
-                },
-                "pplace_taxonomy": {
-                    "type": "string",
-                    "help_text": "Headerless, tab-separated, first column with tree leaves, second column with taxonomy ranks separated by semicolon `;`. The results take precedence over DADA2 and QIIME2 classifications.",
-                    "description": "Tab-separated file with taxonomy assignments of reference sequences."
-                },
-                "pplace_name": {
-                    "type": "string",
-                    "description": "A name for the run",
-                    "hidden": true
-                },
-                "qiime_ref_taxonomy": {
-                    "type": "string",
-                    "help_text": "Choose any of the supported databases, and optionally also specify the version. Database and version are separated by an equal sign (`=`, e.g. `silva=138`) . This will download the desired database and initiate taxonomic classification with QIIME2 and the chosen database.\n\nIf both, `--dada_ref_taxonomy` and `--qiime_ref_taxonomy` are used, DADA2 classification will be used for downstream analysis.\n\nThe following databases are supported:\n- SILVA ribosomal RNA gene database project - 16S rRNA\n- UNITE - eukaryotic nuclear ribosomal ITS region - ITS\n- Greengenes (only testing!)\n\nGenerally, using `silva`, `unite-fungi`, or `unite-alleuk` will select the most recent supported version. For testing purposes, the tiny database `greengenes85` (dereplicated at 85% sequence similarity) is available. For details on what values are valid, please either use an invalid value such as `x` (causing the pipeline to send an error message with all valid values) or see `conf/ref_databases.config`.",
-                    "description": "Name of supported database, and optionally also version number",
-                    "enum": ["silva=138", "silva", "greengenes85", "greengenes2", "greengenes2=2022.10"]
-                },
-                "qiime_ref_tax_custom": {
-                    "type": "string",
-                    "help_text": "Overwrites `--qiime_ref_taxonomy`. Either path to tarball (`*.tar.gz` or `*.tgz`) that contains sequence (`*.fna`) and taxonomy (`*.tax`) data, or alternatively a comma separated pair of filepaths to sequence (`*.fna`) and taxonomy (`*.tax`) data (possibly gzipped `*.gz`).",
-                    "description": "Path to files of a custom QIIME2 reference taxonomy database (tarball, or two comma-separated files)"
-                },
-                "classifier": {
-                    "type": "string",
-                    "description": "Path to QIIME2 trained classifier file (typically *-classifier.qza)",
-                    "help_text": "If you have trained a compatible classifier before, from sources such as SILVA (https://www.arb-silva.de/), Greengenes (http://greengenes.secondgenome.com/downloads) or RDP (https://rdp.cme.msu.edu/). \n\nFor example:\n\n```bash\n--classifier \"FW_primer-RV_primer-classifier.qza\"\n```\n\nPlease note the following requirements:\n\n1. The path must be enclosed in quotes\n2. The classifier is a Naive Bayes classifier produced by `qiime feature-classifier fit-classifier-naive-bayes` (e.g. by this pipeline)\n3. The primer pair for the amplicon PCR and the computing of the classifier are exactly the same (or full-length, potentially lower performance)\n4. The classifier has to be trained by the same version of scikit-learn as this version of the pipeline uses"
-                },
-                "kraken2_ref_taxonomy": {
-                    "type": "string",
-                    "help_text": "Choose any of the supported databases, and optionally also specify the version. Database and version are separated by an equal sign (`=`, e.g. `silve=138`) . This will download the desired database and initiate taxonomic classification with Kraken2 and the chosen database.\n\nConsider using `--kraken2_confidence` to set a confidence score threshold.\n\nThe following databases are supported:\n- RDP - Ribosomal Database Project - 16S rRNA\n- SILVA ribosomal RNA gene database project - 16S rRNA\n- Greengenes - 16S rRNA\n- Standard Kraken2 database (RefSeq archaea, bacteria, viral, plasmid, human, UniVec_Core) - any amplicon\n\nGenerally, using `rdp`, `silva`, `greengenes`, `standard` will select the most recent supported version.\n\nPlease note that commercial/non-academic entities [require licensing](https://www.arb-silva.de/silva-license-information) for SILVA v132 database (non-default) but not from v138 on.",
-                    "description": "Name of supported database, and optionally also version number",
-                    "enum": [
-                        "silva",
-                        "silva=138",
-                        "silva=132",
-                        "rdp",
-                        "rdp=18",
-                        "greengenes",
-                        "greengenes=13.5",
-                        "standard",
-                        "standard=20240904",
-                        "standard=20230605"
-                    ]
-                },
-                "kraken2_ref_tax_custom": {
-                    "type": "string",
-                    "help_text": "Overwrites `--kraken2_ref_taxonomy`. Consider also setting `--kraken2_assign_taxlevels`. Can be compressed tar archive (.tar.gz|.tgz) or folder containing the database. See also https://benlangmead.github.io/aws-indexes/k2.",
-                    "description": "Path to a custom Kraken2 reference taxonomy database (*.tar.gz|*.tgz archive or folder)"
-                },
-                "kraken2_assign_taxlevels": {
-                    "type": "string",
-                    "help_text": "Typically useful when providing a custom Kraken2 reference taxonomy database with `--kraken2_ref_tax_custom`. In case a database is given with `--kraken2_ref_taxonomy`, the default taxonomic levels will be overwritten with `--kraken2_assign_taxlevels`.",
-                    "description": "Comma separated list of taxonomic levels used in Kraken2. Will overwrite default values."
-                },
-                "kraken2_confidence": {
-                    "type": "number",
-                    "default": 0.0,
-                    "help_text": "Increasing the threshold will require more k-mers to match at a taxonomic levels and reduce the taxonomic levels shown until the threshold is met.",
-                    "description": "Confidence score threshold for taxonomic classification.",
-                    "minimum": 0,
-                    "maximum": 1
-                },
-                "sintax_ref_taxonomy": {
-                    "type": "string",
-                    "help_text": "Choose any of the supported databases, and optionally also specify the version. Database and version are separated by an equal sign (`=`, e.g. `coidb=221216`) . This will download the desired database and initiate taxonomic classification with VSEARCH sintax and the chosen database, which if needed is formatted to produce a file that is compatible with VSEARCH sintax.\n\nThe following databases are supported:\n- COIDB - eukaryotic Cytochrome Oxidase I (COI) from The Barcode of Life Data System (BOLD) - COI\n- UNITE - eukaryotic nuclear ribosomal ITS region - ITS\n\nGenerally, using `coidb`, `unite-fungi`, or `unite-alleuk` will select the most recent supported version.",
-                    "description": "Name of supported database, and optionally also version number",
-                    "enum": [
-                        "coidb",
-                        "coidb=221216",
-                        "unite-fungi",
-                        "unite-fungi=10.0",
-                        "unite-fungi=9.0",
-                        "unite-fungi=8.3",
-                        "unite-fungi=8.2",
-                        "unite-alleuk",
-                        "unite-alleuk=10.0",
-                        "unite-alleuk=9.0",
-                        "unite-alleuk=8.3",
-                        "unite-alleuk=8.2"
-                    ]
-                },
                 "addsh": {
                     "type": "boolean",
                     "description": "If ASVs should be assigned to UNITE species hypotheses (SHs). Only relevant for ITS data."
@@ -772,200 +567,8 @@
                     "description": "Part of ITS region to use for taxonomy assignment: \"full\", \"its1\", or \"its2\"",
                     "default": "none",
                     "enum": ["none", "full", "its1", "its2"]
-                },
-                "its_partial": {
-                    "type": "integer",
-                    "help_text": "If using cut_its, this option allows partial ITS sequences, longer than the specified cutoff.",
-                    "description": "Cutoff for partial ITS sequences. Only full sequences by default.",
-                    "default": 0
                 }
             }
-        },
-        "multiregion_taxonomic_database": {
-            "title": "Multi-region taxonomic database",
-            "type": "object",
-            "fa_icon": "fas fa-database",
-            "description": "Choose database for taxonomic assignments with multi-region amplicons using SIDLE",
-            "properties": {
-                "sidle_ref_taxonomy": {
-                    "type": "string",
-                    "help_text": "",
-                    "description": "Name of supported database, and optionally also version number",
-                    "enum": ["silva", "silva=128", "greengenes", "greengenes=13_8", "greengenes88"]
-                },
-                "sidle_ref_tax_custom": {
-                    "type": "string",
-                    "help_text": "Consider also setting `--sidle_ref_tree_custom`. Example usage: `--sidle_ref_tax_custom 'rep_set_99.fasta,rep_set_aligned_99.fasta,taxonomy_99_taxonomy.txt'`",
-                    "description": "Comma separated paths to three files: reference taxonomy sequences (*.fasta), reference taxonomy strings (*.txt)"
-                },
-                "sidle_ref_tree_custom": {
-                    "type": "string",
-                    "help_text": "Overwrites tree chosen by `--sidle_ref_taxonomy`",
-                    "description": "Path to SIDLE reference taxonomy tree (*.qza)",
-                    "pattern": "^.*\\.qza$"
-                }
-            }
-        },
-        "asv_filtering": {
-            "title": "ASV filtering",
-            "type": "object",
-            "default": "",
-            "description": "Filtering by taxonomy or abundance will affect all downstream analysis",
-            "fa_icon": "fas fa-filter",
-            "properties": {
-                "exclude_taxa": {
-                    "type": "string",
-                    "default": "mitochondria,chloroplast",
-                    "description": "Comma separated list of unwanted taxa, to skip taxa filtering use \"none\"",
-                    "help_text": "Depending on the primers used, PCR might amplify unwanted or off-target DNA. By default sequences originating from mitochondria or chloroplasts are removed. The taxa specified are excluded from further analysis.\nFor example to exclude any taxa that contain mitochondria, chloroplast, or archaea:\n\n```bash\n--exclude_taxa \"mitochondria,chloroplast,archaea\"\n```\n\nIf you prefer not filtering the data, specify:\n\n```bash\n--exclude_taxa \"none\"\n```\n\nPlease note the following requirements:\n\n1. Comma separated list enclosed in quotes\n2. May not contain whitespace characters\n3. Features that contain one or several of these terms in their taxonomical classification are excluded from further analysis\n4. The taxonomy level is not taken into consideration\n5. Taxa names should be as in Taxonomic database (Default: Silva138), example: 'Bacteria', 'Armatimonadia', 'unidentified', 'p__'\n6. Taxon names are case-insensitive and partial match is possible."
-                },
-                "min_frequency": {
-                    "type": "integer",
-                    "default": 1,
-                    "description": "Abundance filtering",
-                    "help_text": "Remove entries from the feature table below an absolute abundance threshold (default: 1, meaning filter is disabled). Singletons are often regarded as artifacts, choosing a value of 2 removes sequences with less than 2 total counts from the feature table.\n\nFor example to remove singletons choose:\n\n```bash\n--min_frequency 2\n```"
-                },
-                "min_samples": {
-                    "type": "integer",
-                    "default": 1,
-                    "description": "Prevalence filtering",
-                    "help_text": "Filtering low prevalent features from the feature table, e.g. keeping only features that are present in at least two samples can be achived by choosing a value of 2 (default: 1, meaning filter is disabled). Typically only used when having replicates for all samples.\n\nFor example to retain features that are present in at least two sample:\n\n```bash\n--min_samples 2\n```\n\nPlease note this is independent of abundance."
-                }
-            }
-        },
-        "downstream_analysis": {
-            "title": "Downstream analysis",
-            "type": "object",
-            "description": "Metadata is used here to visualize data either for quality control or publication ready figures",
-            "default": "",
-            "fa_icon": "fas fa-bacteria",
-            "properties": {
-                "metadata_category": {
-                    "type": "string",
-                    "description": "Comma separated list of metadata column headers for statistics.",
-                    "help_text": "Here columns in the metadata sheet can be chosen with groupings that are used for diversity indices and differential abundance analysis. By default, all suitable columns in the metadata sheet will be used if this option is not specified. Suitable are columns which are categorical (not numerical) and have multiple different values which are not all unique. For example:\n\n```bash\n--metadata_category \"treatment1,treatment2\"\n```\n\nPlease note the following requirements:\n\n1. Comma separated list enclosed in quotes\n2. May not contain whitespace characters\n3. Each comma separated term has to match exactly one column name in the metadata sheet"
-                },
-                "metadata_category_barplot": {
-                    "type": "string",
-                    "description": "Comma separated list of metadata column headers for plotting average relative abundance barplots.",
-                    "help_text": "Here columns in the metadata sheet can be chosen with groupings that are used for average relative abundance barplots. Samples that have empty fields for that column are discarded. For example:\n\n```bash\n--metadata_category_barplot \"treatment1,treatment2\"\n```\n\nPlease note the following requirements:\n\n1. Comma separated list enclosed in quotes\n2. May not contain whitespace characters\n3. Each comma separated term has to match exactly one column name in the metadata sheet"
-                },
-                "qiime_adonis_formula": {
-                    "type": "string",
-                    "description": "Formula for QIIME2 ADONIS metadata feature importance test for beta diversity distances",
-                    "help_text": "Comma separated list of model formula(s), e.g. \"treatment1,treatment2\". Model formula should contain only independent terms in the sample metadata. These can be continuous variables or factors, and they can have interactions as in a typical R formula. Essentially, columns in the metadata sheet can be chosen that have no empty values, not only unique values, or not only identical values.\nFor example, \"treatment1+treatment2\" tests whether the data partitions based on \"treatment1\" and \"treatment2\" sample metadata. \"treatment1*treatment2\" test both of those effects as well as their interaction.\nMore examples can be found in the R documentation, https://cran.r-project.org/doc/manuals/r-release/R-intro.html#Formulae-for-statistical-models"
-                },
-                "sbdiexport": {
-                    "type": "boolean",
-                    "description": "If data should be exported in SBDI (Swedish biodiversity infrastructure) Excel format."
-                },
-                "diversity_rarefaction_depth": {
-                    "type": "integer",
-                    "default": 500,
-                    "description": "Minimum rarefaction depth for diversity analysis. Any sample below that threshold will be removed.",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "tax_agglom_min": {
-                    "type": "integer",
-                    "default": 2,
-                    "description": "Minimum taxonomy agglomeration level for taxonomic classifications",
-                    "fa_icon": "fas fa-greater-than-equal",
-                    "help_text": "Depends on the reference taxonomy database used."
-                },
-                "tax_agglom_max": {
-                    "type": "integer",
-                    "default": 6,
-                    "description": "Maximum taxonomy agglomeration level for taxonomic classifications",
-                    "fa_icon": "fas fa-greater-than-equal",
-                    "help_text": "Depends on the reference taxonomy database used. Most default databases have genus level at 6."
-                }
-            }
-        },
-        "differential_abundance_analysis": {
-            "title": "Differential abundance analysis",
-            "type": "object",
-            "description": "Differential abundance analysis relies on provided metadata",
-            "default": "",
-            "fa_icon": "fas fa-bacteria",
-            "properties": {
-                "ancom_sample_min_count": {
-                    "type": "integer",
-                    "default": 1,
-                    "description": "Minimum sample counts to retain a sample for ANCOM analysis. Any sample below that threshold will be removed.",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancom": {
-                    "type": "boolean",
-                    "description": "Perform differential abundance analysis with ANCOM",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancombc": {
-                    "type": "boolean",
-                    "description": "Perform differential abundance analysis with ANCOMBC",
-                    "help_text": "ANCOMBC will be performed on all suitable columns in the metadata sheet. Empty values will be removed, therefore it is possible to perform tests on subsets. The reference level will default to highest alphanumeric group (e.g. in alphabetical or numeric order, as applicable) within each metadata column. Formula for specific tests can be supplied with `--ancombc_formula`.",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancombc_formula": {
-                    "type": "string",
-                    "description": "Formula to perform differential abundance analysis with ANCOMBC",
-                    "help_text": "Comma separated list of model formula(s), e.g. \"treatment1,treatment2\". The reference level will default to highest alphanumeric group (e.g. in alphabetical or numeric order, as applicable) within each formula term. The reference level can be overwritten by `--ancombc_formula_reflvl`. Model formula should contain only independent terms in the sample metadata. These can be continuous variables or factors, and they can have interactions as in a typical R formula. Essentially, columns in the metadata sheet can be chosen that have no empty values, not only unique values, or not only identical values.\nFor example, \"treatment1+treatment2\" tests whether the data partitions based on \"treatment1\" and \"treatment2\" sample metadata. \"treatment1*treatment2\" test both of those effects as well as their interaction.\nMore examples can be found in the R documentation, https://cran.r-project.org/doc/manuals/r-release/R-intro.html#Formulae-for-statistical-models",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancombc_formula_reflvl": {
-                    "type": "string",
-                    "description": "Reference level for `--ancombc_formula`",
-                    "help_text": "This will only affect ANCOM-BC started by `--ancombc_formula`, but for all provided model formula, therefore it might be best to restrict `--ancombc_formula` to one formula. The syntax is as follows: 'column_name::column_value' or for multiple 'column_name1::column_value1 column_name2::column_value2'",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancombc_effect_size": {
-                    "type": "number",
-                    "default": 1,
-                    "minimum": 0,
-                    "description": "Effect size threshold for differential abundance barplot for `--ancombc` and `--ancombc_formula`",
-                    "fa_icon": "fas fa-greater-than-equal"
-                },
-                "ancombc_significance": {
-                    "type": "number",
-                    "default": 0.05,
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Significance threshold for differential abundance barplot for `--ancombc` and `--ancombc_formula`",
-                    "fa_icon": "fas fa-greater-than-equal"
-                }
-            }
-        },
-        "pipeline_report": {
-            "title": "Pipeline summary report",
-            "type": "object",
-            "description": "Customization of the pipeline report",
-            "default": "",
-            "properties": {
-                "report_template": {
-                    "type": "string",
-                    "default": "${projectDir}/assets/report_template.Rmd",
-                    "description": "Path to Markdown file (Rmd)"
-                },
-                "report_css": {
-                    "type": "string",
-                    "default": "${projectDir}/assets/nf-core_style.css",
-                    "description": "Path to style file (css)"
-                },
-                "report_logo": {
-                    "type": "string",
-                    "default": "${projectDir}/assets/nf-core-ampliseq_logo_light_long.png",
-                    "description": "Path to logo file (png)"
-                },
-                "report_title": {
-                    "type": "string",
-                    "default": "Summary of analysis results",
-                    "description": "String used as report title"
-                },
-                "report_abstract": {
-                    "type": "string",
-                    "description": "Path to Markdown file (md) that replaces the 'Abstract' section"
-                }
-            },
-            "fa_icon": "fas fa-book-open"
         },
         "skipping_specific_steps": {
             "title": "Skipping specific steps",
@@ -993,21 +596,9 @@
                     "type": "boolean",
                     "description": "Skip quality check with DADA2. Cannot be combined with `--add_quality_based_trimming`, which needs it."
                 },
-                "skip_barrnap": {
-                    "type": "boolean",
-                    "description": "Skip annotating SSU matches."
-                },
-                "skip_qiime": {
-                    "type": "boolean",
-                    "description": "Skip all steps that are executed by QIIME2, including QIIME2 software download, taxonomy assignment by QIIME2, barplots, relative abundance tables, diversity analysis, differential abundance testing."
-                },
-                "skip_qiime_downstream": {
-                    "type": "boolean",
-                    "description": "Skip steps that are executed by QIIME2 except for taxonomic classification. Skip steps including barplots, relative abundance tables, diversity analysis, differential abundance testing."
-                },
                 "skip_taxonomy": {
                     "type": "boolean",
-                    "description": "Skip taxonomic classification. Incompatible with `--sbdiexport`"
+                    "description": "Skip taxonomic classification."
                 },
                 "skip_dada_taxonomy": {
                     "type": "boolean",
@@ -1015,31 +606,12 @@
                 },
                 "skip_dada_addspecies": {
                     "type": "boolean",
-                    "description": "Skip species level when using DADA2 for taxonomic classification. This reduces the required memory dramatically under certain conditions. Incompatible with `--sbdiexport`"
-                },
-                "skip_barplot": {
-                    "type": "boolean",
-                    "description": "Skip producing barplot"
-                },
-                "skip_abundance_tables": {
-                    "type": "boolean",
-                    "description": "Skip producing any relative abundance tables"
-                },
-                "skip_alpha_rarefaction": {
-                    "type": "boolean",
-                    "description": "Skip alpha rarefaction"
-                },
-                "skip_diversity_indices": {
-                    "type": "boolean",
-                    "description": "Skip alpha and beta diversity analysis"
+                    "description": "Skip species level when using DADA2 for taxonomic classification. This reduces the required memory dramatically under certain conditions.",
+                    "default": true
                 },
                 "skip_multiqc": {
                     "type": "boolean",
                     "description": "Skip MultiQC reporting"
-                },
-                "skip_report": {
-                    "type": "boolean",
-                    "description": "Skip Markdown summary report"
                 }
             },
             "fa_icon": "fas fa-hand-paper"
@@ -1218,9 +790,6 @@
             "$ref": "#/$defs/reference_genome_options"
         },
         {
-            "$ref": "#/$defs/generate_samplesheet_options"
-        },
-        {
             "$ref": "#/$defs/screening_parameter_input"
         },
         {
@@ -1240,21 +809,6 @@
         },
         {
             "$ref": "#/$defs/taxonomic_database"
-        },
-        {
-            "$ref": "#/$defs/multiregion_taxonomic_database"
-        },
-        {
-            "$ref": "#/$defs/asv_filtering"
-        },
-        {
-            "$ref": "#/$defs/downstream_analysis"
-        },
-        {
-            "$ref": "#/$defs/differential_abundance_analysis"
-        },
-        {
-            "$ref": "#/$defs/pipeline_report"
         },
         {
             "$ref": "#/$defs/skipping_specific_steps"
