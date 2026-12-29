@@ -105,8 +105,18 @@ Do not add the `test` profile when analysing your own data, as it changes parame
     
 # Controlling subworkflows
     `enable_filter`:              default = false
-    `skip_trim_screening`:        default = false. If true, only the lengths given with `trunclenf` and `trunclenr` are run (0 for no trimming). Also set `skip_run_comparison` and `publish_all_runs` to true
+    `skip_trim_screening`:        default = false. If true, only the lengths given with `trunclenf` and `trunclenr` (0 for no trimming) and/or the quality-based run (`add_quality_based_trimming`) are run. Also set `skip_run_comparison` and `publish_all_runs` to true
     `skip_run_comparison`:        default = false
+
+To process the reads without trimming them to a fixed length, add this to `params.yaml`:
+```yaml
+skip_trim_screening: true
+skip_run_comparison: true
+publish_all_runs: true
+trunclenf: 0
+trunclenr: 0
+```
+The results are written to `runs/run_no_trimming`. Primers are still removed (unless `skip_cutadapt` is true), and reads are still filtered by quality. If many reads are lost at the filtering step, increase `max_ee` (default = 2).
 
 
 ## Quick test

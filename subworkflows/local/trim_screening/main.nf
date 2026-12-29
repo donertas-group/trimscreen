@@ -66,39 +66,48 @@ workflow TRIM_SCREENING {
             }
             def shortest = sample_lengths.min { item -> item[1] }
             def longest = sample_lengths.max { item -> item[1] }
-            if (shortest[1] != longest[1]) {
+            if (shortest[1] != longest[1] && !params.skip_trim_screening) {
                 log.warn "Samples have different read lengths, from ${shortest[1]} (${shortest[0]}) to ${longest[1]} (${longest[0]}). The shortest is used for screening."
             }
             return shortest[1]
         }
 
     // Report extracted read length:
-    ch_read_length.subscribe { read_len ->
-        log.info "Read length used for screening: ${read_len}"
+    if (!params.skip_trim_screening) {
+        ch_read_length.subscribe { read_len ->
+            log.info "Read length used for screening: ${read_len}"
+        }
     }
 
-    GENERATE_PARAMS (
-        params.marker_size_min, 
-        params.minimum_overlap, 
-        params.screen_interval, 
-        ch_read_length,
-        FW_primer_len,
-        RV_primer_len,
-        trunclenf_range,
-        trunclenr_range,
-        params.skip_trim_screening ?: false,
-        params.trunclenf ?: 0, // fixed lengths, only used with --skip_trim_screening
-        params.trunclenr ?: 0
-    )
+    // Screening skipped without fixed lengths: only the quality-based run is processed
+    def quality_only = params.skip_trim_screening && params.add_quality_based_trimming && params.trunclenf == null
 
-    ch_params = GENERATE_PARAMS.out.params_csv
-        .splitCsv(header: true, sep: ',')
-        .map { row -> 
-            def run_type = row.run_type ?: "screened" 
-            return tuple(row.run, row.trunclenf, row.trunclenr, run_type) } 
+    if (quality_only) {
+        ch_params = Channel.empty()
+    } else {
+        GENERATE_PARAMS (
+            params.marker_size_min ?: 0, // only used if lengths are chosen automatically
+            params.minimum_overlap, 
+            params.screen_interval, 
+            ch_read_length,
+            FW_primer_len,
+            RV_primer_len,
+            trunclenf_range,
+            trunclenr_range,
+            params.skip_trim_screening ?: false,
+            params.trunclenf ?: 0, // fixed lengths, only used with --skip_trim_screening
+            params.trunclenr ?: 0
+        )
+
+        ch_params = GENERATE_PARAMS.out.params_csv
+            .splitCsv(header: true, sep: ',')
+            .map { row -> 
+                def run_type = row.run_type ?: "screened" 
+                return tuple(row.run, row.trunclenf, row.trunclenr, run_type) } 
+    }
 
     // Subset samples 
-    ch_is_best_run = ch_params
+    ch_is_best_run = quality_only ? Channel.of("quality_based") : ch_params
         .map { run, trunclenf, trunclenr, run_type -> run_type }
         .unique()
 
@@ -141,7 +150,7 @@ workflow TRIM_SCREENING {
 
     // Check the number of individual runs before running the workflow
     ch_samplesheet_subset
-        .combine(ch_params)
+        .combine(ch_params.mix( params.add_quality_based_trimming ? Channel.of(["run_qualitybased"]) : Channel.empty() ))
         .count()
         .subscribe { count ->
             if (count > 10000) {

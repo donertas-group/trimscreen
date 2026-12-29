@@ -281,8 +281,7 @@
                     "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"},
                 "marker_size_min": {
                     "type": "integer",
-                    "default": 200,
-                    "description": "Minimum amplicon size expected."},
+                    "description": "Minimum amplicon size expected. Required, unless `--trunclenf_range` and `--trunclenr_range` or `--skip_trim_screening` are set."},
                 "minimum_overlap": {
                     "type": "integer",
                     "default": 50,
@@ -427,12 +426,14 @@
             "properties": {
                 "trunclenf": {
                     "type": "integer",
+                    "minimum": 0,
                     "description": "DADA2 read truncation value for forward strand, set this to 0 for no truncation",
                     "help_text": "Read denoising by DADA2 creates an error profile specific to a sequencing run and uses this to correct sequencing errors. This method prefers when all reads to have the same length and as high quality as possible while maintaining at least 20 bp overlap for merging. One cutoff for the forward read `--trunclenf` and one for the reverse read `--trunclenr` truncate all longer reads at that position and drop all shorter reads.\nIf not set, these cutoffs will be determined automatically for the position before the mean quality score drops below `--trunc_qmin`.\n\nFor example:\n\n```bash\n--trunclenf 180 --trunclenr 120\n```\n\nPlease note:\n\n1. Overly aggressive truncation might lead to insufficient overlap for read merging\n2. Too little truncation might reduce denoised reads\n3. The code choosing these values automatically cannot take the points above into account, therefore checking read numbers is essential",
                     "fa_icon": "fas fa-ban"
                 },
                 "trunclenr": {
                     "type": "integer",
+                    "minimum": 0,
                     "description": "DADA2 read truncation value for reverse strand, set this to 0 for no truncation",
                     "help_text": "Read denoising by DADA2 creates an error profile specific to a sequencing run and uses this to correct sequencing errors. This method prefers when all reads to have the same length and as high quality as possible while maintaining at least 20 bp overlap for merging. One cutoff for the forward read `--trunclenf` and one for the reverse read `--trunclenr` truncate all longer reads at that position and drop all shorter reads.\nIf not set, these cutoffs will be determined automatically for the position before the mean quality score drops below `--trunc_qmin`.\n\nFor example:\n\n```bash\n--trunclenf 180 --trunclenr 120\n```\n\nPlease note:\n\n1. Overly aggressive truncation might lead to insufficient overlap for read merging\n2. Too little truncation might reduce denoised reads\n3. The code choosing these values automatically cannot take the points above into account, therefore checking read numbers is essential",
                     "fa_icon": "fas fa-ban"
@@ -967,7 +968,7 @@
             "properties": {
                 "skip_trim_screening": {
                     "type": "boolean",
-                    "description": "If screening trimming parameters should be skipped. Requires `--skip_run_comparison`, and either fixed lengths (`--trunclenf` and `--trunclenr`) or `--add_quality_based_trimming`."
+                    "description": "If screening trimming parameters should be skipped. Requires `--skip_run_comparison`, and fixed lengths (`--trunclenf` and `--trunclenr`), `--add_quality_based_trimming`, or both."
                 },
                 "skip_run_comparison": {
                     "type": "boolean",
@@ -983,7 +984,7 @@
                 },
                 "skip_dada_quality": {
                     "type": "boolean",
-                    "description": "Skip quality check with DADA2. Can only be skipped when `--trunclenf` and `--trunclenr` are set."
+                    "description": "Skip quality check with DADA2. Cannot be combined with `--add_quality_based_trimming`, which needs it."
                 },
                 "skip_barrnap": {
                     "type": "boolean",

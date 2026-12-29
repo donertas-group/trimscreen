@@ -204,21 +204,24 @@ def validateInputParameters() {
         errors << "--trunclenf/--trunclenr and --trunclenf_range/--trunclenr_range cannot be set at the same time."
     }
 
+    // The quality-based run needs the DADA2 quality check
+    if (params.add_quality_based_trimming && params.skip_dada_quality) {
+        errors << "--add_quality_based_trimming needs the DADA2 quality check, so it cannot be combined with --skip_dada_quality."
+    }
+
     if (params.skip_trim_screening) {
         // Run comparison requires screening
         if (!params.skip_run_comparison) {
-            errors << "skip_run_comparison is required when skip_trim_screening"
+            errors << "--skip_trim_screening also requires --skip_run_comparison."
         }
 
-        // Need fixed lengths, or quality-based trimming only
-        def qualityOnly = params.add_quality_based_trimming && !params.skip_dada2_quality
-        if (!hasTrunc && !qualityOnly) {
-            errors << "--skip_trim_screening is set without --trunclenf/--trunclenr, and quality-based trimming only is not possible " +
-                      "(requires --add_quality_based_trimming and not --skip_dada2_quality). " +
-                      "Read truncation lengths are required. Use --trunclenf and --trunclenr (0 for no truncation)."
+        // Need fixed lengths, the quality-based run, or both
+        if (!hasTrunc && !params.add_quality_based_trimming) {
+            errors << "--skip_trim_screening needs trimming lengths: set --trunclenf and --trunclenr (0 for no trimming), " +
+                      "or set --add_quality_based_trimming to use lengths based on read quality."
         }
-        if (!hasTrunc && qualityOnly) {
-            log.warn "No truncation lengths given: reads will be processed without trimming and with quality-based trimming."
+        if (!hasTrunc && params.add_quality_based_trimming) {
+            log.info "No trimming lengths given: only the quality-based run will be processed."
         }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range are ignored because --skip_trim_screening is set."
@@ -228,6 +231,10 @@ def validateInputParameters() {
         }
     } else {
         // Screening active (default)
+        if (!hasRange && params.marker_size_min == null) {
+            errors << "Missing required parameter: --marker_size_min (minimum size of the expected marker amplicon) is needed to choose the trimming lengths. " +
+                      "It is only optional with --trunclenf_range and --trunclenr_range, or with --skip_trim_screening."
+        }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range were given and will be used for screening; " +
                      "--minimum_overlap and --screen_interval will be overwritten."
