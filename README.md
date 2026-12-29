@@ -187,13 +187,13 @@ Change to the directory where trimscreen is located and run:
 
 ```
 
+## Credits
+`trimscreen` was written by Yi Wang.
 
+Parts of it are adapted from two nf-core pipelines, both available under the MIT License:
+- [nf-core/ampliseq](https://github.com/nf-core/ampliseq), originally written by Daniel Straub and Alexander Peltzer: the amplicon processing steps (primer trimming, DADA2 and taxonomic classification)
+- [nf-core/detaxizer](https://github.com/nf-core/detaxizer), originally written by Jannik Seidel: the host sequence removal steps
 
+These parts were modified for `trimscreen` and are not maintained by the nf-core teams. Please report problems with them to the `trimscreen` repository.
 
-
-
-
-
-
-
-
+If you use `trimscreen`, please also cite these pipelines. The references are in [`CITATIONS.md`](CITATIONS.md).

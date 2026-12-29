@@ -8,6 +8,16 @@
 
 > Di Tommaso P, Chatzou M, Floden EW, Barja PP, Palumbo E, Notredame C. Nextflow enables reproducible computational workflows. Nat Biotechnol. 2017 Apr 11;35(4):316-319. doi: 10.1038/nbt.3820. PubMed PMID: 28398311.
 
+## Pipelines that trimscreen is based on
+
+- [nf-core/ampliseq](https://doi.org/10.3389/fmicb.2020.550420)
+
+> Straub D, Blackwell N, Langarica-Fuentes A, Peltzer A, Nahnsen S, Kleindienst S. Interpretations of Environmental Microbial Community Studies Are Biased by the Selected 16S rRNA (Gene) Amplicon Sequencing Pipeline. Frontiers in Microbiology. 2020;11:2652. doi: 10.3389/fmicb.2020.550420.
+
+- [nf-core/detaxizer](https://doi.org/10.1093/nargab/lqaf125)
+
+> Seidel J, Kaipf C, Straub D, Nahnsen S. nf-core/detaxizer: a benchmarking study for decontamination from human sequences. NAR Genomics and Bioinformatics. 2025;7(3):lqaf125. doi: 10.1093/nargab/lqaf125.
+
 ## Pipeline tools
 
 - [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
