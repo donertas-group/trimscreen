@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/nf-core/detaxizer/master/nextflow_schema.json",
-    "title": "nf-core/detaxizer pipeline parameters",
-    "description": "A pipeline to identify (and remove) certain sequences from raw genomic data. Default taxon to identify (and remove) is Homo sapiens. Removal is optional.",
+    "$id": "https://raw.githubusercontent.com/donertas-group/trimscreen/main/nextflow_schema.json",
+    "title": "donertas-group/trimscreen pipeline parameters",
+    "description": "Screen trimming parameters for amplicon datasets and find the parameters that optimize taxonomic diversity",
     "type": "object",
     "$defs": {
         "input_output_options": {

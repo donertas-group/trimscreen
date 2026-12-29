@@ -162,7 +162,7 @@ def validateInputParameters() {
     // Samplesheet generation
     //
     if (params.generate_downstream_samplesheets && !params.generate_pipeline_samplesheets) {
-        errors << "[nf-core/detaxizer] If supplying `--generate_downstream_samplesheets`, you must also specify which pipeline to generate for with `--generate_pipeline_samplesheets`! Check input."
+        errors << "[donertas-group/trimscreen] If supplying `--generate_downstream_samplesheets`, you must also specify which pipeline to generate for with `--generate_pipeline_samplesheets`! Check input."
     }
 
     //
