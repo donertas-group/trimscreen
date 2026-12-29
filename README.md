@@ -115,6 +115,12 @@ To test that `trimscreen` is running correctly, run it with the built-in test da
 nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR>
 ```
 
+To save time, skip re-running the suggested run on all samples:
+```bash
+nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> --rerun_best_run false
+```
+The quality-based run is not included by default. Add `--add_quality_based_trimming` to test it as well.
+
 ## Test with your own input files
 To practise preparing the input files, run a second test with data you download yourself:
 ```bash
