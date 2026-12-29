@@ -1,5 +1,7 @@
 # donertas-group/trimscreen
 
+[![Nextflow](https://img.shields.io/badge/nextflow%20DSL2-%E2%89%A524.04.2-23aa62.svg)](https://www.nextflow.io/)
+
 ## Introduction
 
 **donertas-group/trimscreen** is a bioinformatics pipeline that systematically evaluate the influence of different trimming strategies on 16S amplicon sequencing data. This pipeline screens all possible combinations of forward and reverse read trimming lengths, ranging from no trimming to aggressive trimming that still ensures a minimum overlap between paired-end reads. By processing each combination through a standard bioinformatics workflow, the pipeline aims to identify the trimming lengths that maximize observed taxonomic richness. This approach provides a data-driven method to optimize preprocessing parameters and improve the accuracy and resolution of microbial community profiling.
@@ -99,7 +101,6 @@ Do not add the `test` or `test_full` profile when analysing your own data, as it
     `publish_all_runs`:         default = false
     `subset_samples`:           default  = null
     `rerun_best_run`:           default = false. If true, re-runs the suggested run on all samples (including controls) and writes to `best_run/<run>_all_samples`. If both this and `publish_all_runs` are false, the run is only suggested and no ASV tables or taxonomy are saved
-
 
 # Screening parameters
 
