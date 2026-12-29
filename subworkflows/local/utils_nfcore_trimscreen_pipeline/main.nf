@@ -215,13 +215,16 @@ def validateInputParameters() {
         if (!hasTrunc && !qualityOnly) {
             errors << "--skip_trim_screening is set without --trunclenf/--trunclenr, and quality-based trimming only is not possible " +
                       "(requires --add_quality_based_trimming and not --skip_dada2_quality). " +
-                      "Read truncation lengths are required. Use --trunclenf and --trunclenr, or --trunclenf_range and --trunclenr_range."
+                      "Read truncation lengths are required. Use --trunclenf and --trunclenr (0 for no truncation)."
         }
         if (!hasTrunc && qualityOnly) {
-            log.warn "No truncation lengths given: only quality-based trimming will be run."
+            log.warn "No truncation lengths given: reads will be processed without trimming and with quality-based trimming."
         }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range are ignored because --skip_trim_screening is set."
+        }
+        if (!params.publish_all_runs) {
+            log.warn "--publish_all_runs is false: ASV tables and taxonomy will not be saved. Set it to true to keep the results when screening is skipped."
         }
     } else {
         // Screening active (default)

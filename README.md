@@ -105,7 +105,7 @@ Do not add the `test` profile when analysing your own data, as it changes parame
     
 # Controlling subworkflows
     `enable_filter`:              default = false
-    `skip_trim_screening`:        default = false
+    `skip_trim_screening`:        default = false. If true, only the lengths given with `trunclenf` and `trunclenr` are run (0 for no trimming). Also set `skip_run_comparison` and `publish_all_runs` to true
     `skip_run_comparison`:        default = false
 
 

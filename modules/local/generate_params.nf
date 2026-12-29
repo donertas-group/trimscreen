@@ -16,6 +16,8 @@ process GENERATE_PARAMS {
       val trunclenf_range
       val trunclenr_range
       val skip_trim_screening
+      val trunclenf
+      val trunclenr
 
     output:
       path "summary_params_settings.csv", emit: params_csv
@@ -24,7 +26,7 @@ process GENERATE_PARAMS {
     def trunclen_arg = (trunclenf_range != '' &&
                        trunclenr_range != '') ?
                        "--trunclenf_range ${trunclenf_range} --trunclenr_range ${trunclenr_range}" : ""
-    def skip_arg = skip_trim_screening ? "--skip_trim_screening" : ""
+    def skip_arg = skip_trim_screening ? "--skip_trim_screening --trunclenf ${trunclenf} --trunclenr ${trunclenr}" : ""
     """
     set -euo pipefail
     set -C  # prevent overwriting files

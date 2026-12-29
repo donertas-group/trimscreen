@@ -87,7 +87,9 @@ workflow TRIM_SCREENING {
         RV_primer_len,
         trunclenf_range,
         trunclenr_range,
-        params.skip_trim_screening ?: false 
+        params.skip_trim_screening ?: false,
+        params.trunclenf ?: 0, // fixed lengths, only used with --skip_trim_screening
+        params.trunclenr ?: 0
     )
 
     ch_params = GENERATE_PARAMS.out.params_csv

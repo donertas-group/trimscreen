@@ -51,7 +51,12 @@ def parse_args():
     parser.add_argument("--trunclenr_range", "-r", type=str,
                         help="Format: 'min:interval:max', 'value1,value2', or 'value'.")
     parser.add_argument("--skip_trim_screening", action="store_true",
-                    help="Skip screening: write a single 'no_trimming' run (trunclenf=0, trunclenr=0).")
+                    help="Skip screening: write a single run with --trunclenf and --trunclenr, "
+                         "or a 'no_trimming' run (trunclenf=0, trunclenr=0) if they are not given or both 0.")
+    parser.add_argument("--trunclenf", type=int, default=0,
+                        help="Forward trimming length, only used with --skip_trim_screening. 0 for no trimming.")
+    parser.add_argument("--trunclenr", type=int, default=0,
+                        help="Reverse trimming length, only used with --skip_trim_screening. 0 for no trimming.")
 
     return parser.parse_args()
 
@@ -107,6 +112,16 @@ def run_mandatory_algorithm(args):
     output_path = os.path.join(args.outdir, "summary_params_settings.csv")
     pd.DataFrame(run_data).to_csv(output_path, index=False)
 
+def run_fixed_lengths(trunclenf, trunclenr, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    output_path = os.path.join(outdir, "summary_params_settings.csv")
+    pd.DataFrame([{
+        "run": f"run_{trunclenf:03d}{trunclenr:03d}",
+        "trunclenf": trunclenf,
+        "trunclenr": trunclenr,
+        "run_type": "fixed",
+    }]).to_csv(output_path, index=False)
+
 def run_no_trimming(outdir):
     os.makedirs(outdir, exist_ok=True)
     output_path = os.path.join(outdir, "summary_params_settings.csv")
@@ -121,7 +136,9 @@ def run_no_trimming(outdir):
 def main():
     args = parse_args()
 
-    if args.skip_trim_screening:
+    if args.skip_trim_screening and (args.trunclenf or args.trunclenr):
+        run_fixed_lengths(args.trunclenf, args.trunclenr, args.outdir)
+    elif args.skip_trim_screening:
         run_no_trimming(args.outdir)
     elif args.trunclenf_range and args.trunclenr_range:
         run_optional_algorithm(args.trunclenf_range, args.trunclenr_range, args.outdir)
