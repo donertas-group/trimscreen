@@ -23,6 +23,8 @@ jobs:
     if: "${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'donertas-group/trimscreen') }}"
     runs-on: ubuntu-latest
     strategy:
+      # Test every Nextflow version, even if one of them fails
+      fail-fast: false
       matrix:
         NXF_VER:
           - "24.04.2"

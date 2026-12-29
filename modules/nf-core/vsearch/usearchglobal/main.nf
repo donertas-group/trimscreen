@@ -44,11 +44,11 @@ process VSEARCH_USEARCHGLOBAL {
         userout          : 'tsv',
         lcaout           : 'lca'
     ]
+    def outfmt = formats.containsKey(outoption) ? "--${outoption}" : "--alnout"
+    def out_ext = formats.containsKey(outoption) ? formats[outoption] : 'aln'
     if (!formats.containsKey(outoption)) {
         log.warn("Unknown output file format provided (${outoption}): selecting pairwise alignments (alnout)")
     }
-    def outfmt = formats.containsKey(outoption) ? "--${outoption}" : "--alnout"
-    def out_ext = formats.containsKey(outoption) ? formats[outoption] : 'aln'
     """
     vsearch \\
         --usearch_global $queryfasta \\
