@@ -227,11 +227,12 @@ workflow PROCESS_AMPLICONS {
         //trunclenr
         //trunclenr
     ).reads.set { ch_filt_reads }
+    ch_filt_logs = DADA2_PREPROCESSING.out.logs
 
 
     // When including quality based trimming
 
-    if (params.add_quality_based_trimming && !is_rerun) { // reference run, screening only
+    if (params.add_quality_based_trimming && !is_rerun) { // screening only; if suggested, it is re-run with its fixed lengths
         ch_trimmed_reads
             .map { meta, reads -> 
             def new_meta = meta + [ sample: meta.id, run: "run_qualitybased", run_type: "quality_based"]
@@ -246,7 +247,14 @@ workflow PROCESS_AMPLICONS {
             //trunclenr
         ).reads.set { ch_filt_reads_q }
         
-        ch_filt_reads = ch_filt_reads.mix(ch_filt_reads_q)
+        // Leave the quality-based run out if a screened run has the same lengths, as both would give the same results
+        ch_filt_reads_q_new = ch_filt_reads_q
+            .combine( ch_params.map { run, trunclenf, trunclenr, run_type -> run }.toList().map { runs -> [runs] } )
+            .filter { meta, reads, runs -> !(meta.run in runs) }
+            .map { meta, reads, runs -> [meta, reads] }
+
+        ch_filt_reads = ch_filt_reads.mix(ch_filt_reads_q_new)
+        ch_filt_logs = ch_filt_logs.mix(DADA2_PREPROCESSING_Q.out.logs)
     }
 
     ch_versions = ch_versions.mix(DADA2_PREPROCESSING.out.versions) 
@@ -314,7 +322,7 @@ workflow PROCESS_AMPLICONS {
 
     //group by sequencing run & group by meta
     DADA2_RMCHIMERA ( ch_denoised_seqtab.passed )
-    DADA2_PREPROCESSING.out.logs
+    ch_filt_logs
         .join( DADA2_DENOISING.out.denoised )
         .join( DADA2_DENOISING.out.mergers )
         .join( DADA2_RMCHIMERA.out.rds )

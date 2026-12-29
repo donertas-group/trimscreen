@@ -99,7 +99,7 @@ Do not add the `test` profile when analysing your own data, as it changes parame
     `screen_interval`:          default = 10
     `trunclenf_range`:           default = null
     `trunclenr_range`:           default = null
-    `add_quality_based_trimming`:default = true  
+    `add_quality_based_trimming`:default = false. If true, adds a run with trimming lengths based on read quality, which is compared with the screened runs and can be suggested
     `compare_rarefied_runs`:     default = true
     `min_sample_reads`:          default = 2000. Runs are only compared if every sample has more than this number of reads after DADA2
     

@@ -205,8 +205,11 @@ workflow TRIM_SCREENING {
         ch_best_run_annotated = ch_best_run
             .map { run -> [run, "suggested"] }        
 
+        // The quality-based run is not in ch_params, so its lengths are added here
         ch_params_best = ch_params
             .map {run, trunclenf, trunclenr, run_type -> [run, trunclenf, trunclenr] }
+            .mix( ch_run_qtrim.map { meta, reads -> [meta.run, meta.trunclenf, meta.trunclenr] } )
+            .unique { item -> item[0] }
             .join( ch_best_run_annotated )
 
         // Re-run the suggested run on all samples and publish it to best_run/
