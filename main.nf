@@ -13,7 +13,6 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { DETAXIZER_SIMPLIFIED  } from './subworkflows/local/detaxizer_simplified'
 include { TRIMSCREEN } from './workflows/trimscreen'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_trimscreen_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_trimscreen_pipeline'

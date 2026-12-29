@@ -1,5 +1,5 @@
 //
-// Subworkflow with functionality specific to the nf-core/ampliseq pipeline
+// Helper functions for the amplicon steps, adapted from nf-core/ampliseq
 //
 
 /*

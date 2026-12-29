@@ -2,10 +2,10 @@
  * Preprocessing with DADA2
  */
 
-include { DADA2_QUALITY as DADA2_QUALITY1 } from '../../../modules/local/ampliseq/dada2_quality_modified'
-include { TRUNCLEN                        } from '../../../modules/local/ampliseq/trunclen'
-include { DADA2_FILTNTRIM                 } from '../../../modules/local/ampliseq/dada2_filtntrim'
-include { DADA2_QUALITY as DADA2_QUALITY2 } from '../../../modules/local/ampliseq/dada2_quality_modified'
+include { DADA2_QUALITY as DADA2_QUALITY1 } from '../../../modules/local/amplicon/dada2_quality_modified'
+include { TRUNCLEN                        } from '../../../modules/local/amplicon/trunclen'
+include { DADA2_FILTNTRIM                 } from '../../../modules/local/amplicon/dada2_filtntrim'
+include { DADA2_QUALITY as DADA2_QUALITY2 } from '../../../modules/local/amplicon/dada2_quality_modified'
 
 workflow DADA2_PREPROCESSING {
     take:

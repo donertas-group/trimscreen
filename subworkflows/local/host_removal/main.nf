@@ -15,18 +15,18 @@ include { GENERATE_DOWNSTREAM_SAMPLESHEETS                          } from '../.
 include { BBMAP_BBDUK                                               } from '../../../modules/nf-core/bbmap/bbduk/main'
 include { BLAST_BLASTN                                              } from '../../../modules/nf-core/blast/blastn/main'
 include { BLAST_MAKEBLASTDB                                         } from '../../../modules/nf-core/blast/makeblastdb/main'
-include { ISOLATE_BBDUK_IDS                                         } from '../../../modules/local/detaxizer/isolate_bbduk_ids'
-include { MERGE_IDS                                                 } from '../../../modules/local/detaxizer/merge_ids'
-include { RENAME_FASTQ_HEADERS_PRE                                  } from '../../../modules/local/detaxizer/rename_fastq_headers_pre'
-include { PREPARE_FASTA4BLASTN                                      } from '../../../modules/local/detaxizer/prepare_fasta4blastn'
-include { FILTER_BLASTN_IDENTCOV                                    } from '../../../modules/local/detaxizer/filter_blastn_identcov'
-include { FILTER                                                    } from '../../../modules/local/detaxizer/filter'
-include { RENAME_FASTQ_HEADERS_AFTER                                } from '../../../modules/local/detaxizer/rename_fastq_headers_after'
-include { SUMMARY_CLASSIFICATION                                    } from '../../../modules/local/detaxizer/summary_classification'
-include { SUMMARY_BLASTN                                            } from '../../../modules/local/detaxizer/summary_blastn'
-include { SUMMARIZER                                                } from '../../../modules/local/detaxizer/summarizer'
+include { ISOLATE_BBDUK_IDS                                         } from '../../../modules/local/host_removal/isolate_bbduk_ids'
+include { MERGE_IDS                                                 } from '../../../modules/local/host_removal/merge_ids'
+include { RENAME_FASTQ_HEADERS_PRE                                  } from '../../../modules/local/host_removal/rename_fastq_headers_pre'
+include { PREPARE_FASTA4BLASTN                                      } from '../../../modules/local/host_removal/prepare_fasta4blastn'
+include { FILTER_BLASTN_IDENTCOV                                    } from '../../../modules/local/host_removal/filter_blastn_identcov'
+include { FILTER                                                    } from '../../../modules/local/host_removal/filter'
+include { RENAME_FASTQ_HEADERS_AFTER                                } from '../../../modules/local/host_removal/rename_fastq_headers_after'
+include { SUMMARY_CLASSIFICATION                                    } from '../../../modules/local/host_removal/summary_classification'
+include { SUMMARY_BLASTN                                            } from '../../../modules/local/host_removal/summary_blastn'
+include { SUMMARIZER                                                } from '../../../modules/local/host_removal/summarizer'
 //
-// Subworkflow with functionality to do host/contaminant-removal with modules from the nf-core/detaxizer pipeline
+// Subworkflow with functionality to do host/contaminant-removal, adapted from nf-core/detaxizer
 //
 
 
@@ -54,7 +54,7 @@ if ( !params.fasta_bbduk && params.classification_bbduk ) {
 
 def ch_new_samplesheet = Channel.empty()
 
-workflow DETAXIZER_SIMPLIFIED {
+workflow HOST_REMOVAL {
     take:
     ch_samplesheet // channel: samplesheet read in from --input
 

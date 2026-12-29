@@ -52,41 +52,41 @@ include { MULTIQC                           } from '../../../modules/nf-core/mul
 //
 // MODULE: Installed directly from nf-core/modules
 //
-include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/ampliseq/rename_raw_data_files'
-//include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/ampliseq/rename_raw_data_files_modified'
-include { DADA2_ERR                                  } from '../../../modules/local/ampliseq/dada2_err_modified'
-include { NOVASEQ_ERR                                } from '../../../modules/local/ampliseq/novaseq_err'
-include { DADA2_DENOISING                            } from '../../../modules/local/ampliseq/dada2_denoising'
-include { DADA2_RMCHIMERA                            } from '../../../modules/local/ampliseq/dada2_rmchimera'
-include { DADA2_STATS                                } from '../../../modules/local/ampliseq/dada2_stats_modified'
-include { DADA2_MERGE                                } from '../../../modules/local/ampliseq/dada2_merge_modified'
-include { DADA2_SPLITREGIONS                         } from '../../../modules/local/ampliseq/dada2_splitregions'
-include { MERGE_STATS as MERGE_STATS_STD             } from '../../../modules/local/ampliseq/merge_stats_modified'
-include { WRITE_SINGLE_STATS                         } from '../../../modules/local/ampliseq/write_single_stats'
-include { MERGE_STATS as MERGE_STATS_FILTERSSU      } from '../../../modules/local/ampliseq/merge_stats_modified'
-include { MERGE_STATS as MERGE_STATS_FILTERLENASV   } from '../../../modules/local/ampliseq/merge_stats_modified'
-include { MERGE_STATS as MERGE_STATS_CODONS         } from '../../../modules/local/ampliseq/merge_stats_modified'
-include { FILTER_SSU                                } from '../../../modules/local/ampliseq/filter_ssu'
-include { FILTER_LEN as FILTER_LEN_ASV              } from '../../../modules/local/ampliseq/filter_len_modified'
-include { FILTER_LEN as FILTER_LEN_ITSX             } from '../../../modules/local/ampliseq/filter_len_modified'
-include { FILTER_CODONS                             } from '../../../modules/local/ampliseq/filter_codons'
-include { FORMAT_FASTAINPUT                         } from '../../../modules/local/ampliseq/format_fastainput'
-include { FORMAT_TAXONOMY                           } from '../../../modules/local/ampliseq/format_taxonomy'
-include { FILTER_STATS                              } from '../../../modules/local/ampliseq/filter_stats'
-include { MERGE_STATS as MERGE_STATS_FILTERTAXA     } from '../../../modules/local/ampliseq/merge_stats'
-include { METADATA_ALL                              } from '../../../modules/local/ampliseq/metadata_all'
-include { METADATA_PAIRWISE                         } from '../../../modules/local/ampliseq/metadata_pairwise'
-include { SUMMARY_REPORT                            } from '../../../modules/local/ampliseq/summary_report'
+include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files'
+//include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files_modified'
+include { DADA2_ERR                                  } from '../../../modules/local/amplicon/dada2_err_modified'
+include { NOVASEQ_ERR                                } from '../../../modules/local/amplicon/novaseq_err'
+include { DADA2_DENOISING                            } from '../../../modules/local/amplicon/dada2_denoising'
+include { DADA2_RMCHIMERA                            } from '../../../modules/local/amplicon/dada2_rmchimera'
+include { DADA2_STATS                                } from '../../../modules/local/amplicon/dada2_stats_modified'
+include { DADA2_MERGE                                } from '../../../modules/local/amplicon/dada2_merge_modified'
+include { DADA2_SPLITREGIONS                         } from '../../../modules/local/amplicon/dada2_splitregions'
+include { MERGE_STATS as MERGE_STATS_STD             } from '../../../modules/local/amplicon/merge_stats_modified'
+include { WRITE_SINGLE_STATS                         } from '../../../modules/local/amplicon/write_single_stats'
+include { MERGE_STATS as MERGE_STATS_FILTERSSU      } from '../../../modules/local/amplicon/merge_stats_modified'
+include { MERGE_STATS as MERGE_STATS_FILTERLENASV   } from '../../../modules/local/amplicon/merge_stats_modified'
+include { MERGE_STATS as MERGE_STATS_CODONS         } from '../../../modules/local/amplicon/merge_stats_modified'
+include { FILTER_SSU                                } from '../../../modules/local/amplicon/filter_ssu'
+include { FILTER_LEN as FILTER_LEN_ASV              } from '../../../modules/local/amplicon/filter_len_modified'
+include { FILTER_LEN as FILTER_LEN_ITSX             } from '../../../modules/local/amplicon/filter_len_modified'
+include { FILTER_CODONS                             } from '../../../modules/local/amplicon/filter_codons'
+include { FORMAT_FASTAINPUT                         } from '../../../modules/local/amplicon/format_fastainput'
+include { FORMAT_TAXONOMY                           } from '../../../modules/local/amplicon/format_taxonomy'
+include { FILTER_STATS                              } from '../../../modules/local/amplicon/filter_stats'
+include { MERGE_STATS as MERGE_STATS_FILTERTAXA     } from '../../../modules/local/amplicon/merge_stats'
+include { METADATA_ALL                              } from '../../../modules/local/amplicon/metadata_all'
+include { METADATA_PAIRWISE                         } from '../../../modules/local/amplicon/metadata_pairwise'
+include { SUMMARY_REPORT                            } from '../../../modules/local/amplicon/summary_report'
 
 //
-// SUBWORKFLOW: Consisting of a mix of ampliseq and nf-core/modules
+// SUBWORKFLOW: Amplicon processing, adapted from nf-core/ampliseq
 //
 
-include { PARSE_INPUT                   } from '../../../subworkflows/local/ampliseq/parse_input'
-include { CUTADAPT_WORKFLOW             } from '../../../subworkflows/local/ampliseq/cutadapt_workflow_modified'
-include { DADA2_PREPROCESSING           } from '../../../subworkflows/local/ampliseq/dada2_preprocessing_modified'
-include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../subworkflows/local/ampliseq/dada2_preprocessing_modified'
-include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampliseq/dada2_taxonomy_wf'
+include { PARSE_INPUT                   } from '../../../subworkflows/local/amplicon/parse_input'
+include { CUTADAPT_WORKFLOW             } from '../../../subworkflows/local/amplicon/cutadapt_workflow_modified'
+include { DADA2_PREPROCESSING           } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
+include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
+include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/amplicon/dada2_taxonomy_wf'
 
 
 //
@@ -96,8 +96,8 @@ include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampl
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
-include { methodsDescriptionText } from '../../../subworkflows/local/ampliseq/utils_nfcore_ampliseq_pipeline'
-include { makeComplement         } from '../../../subworkflows/local/ampliseq/utils_nfcore_ampliseq_pipeline'
+include { methodsDescriptionText } from '../../../subworkflows/local/amplicon/utils_amplicon'
+include { makeComplement         } from '../../../subworkflows/local/amplicon/utils_amplicon'
 
 
 /*
@@ -106,7 +106,7 @@ include { makeComplement         } from '../../../subworkflows/local/ampliseq/ut
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-workflow AMPLISEQ_SIMPLIFIED {
+workflow PROCESS_AMPLICONS {
     take:
     ch_samplesheet
     ch_params

@@ -5,9 +5,9 @@
 include { CUTADAPT as CUTADAPT_BASIC                        } from '../../../modules/nf-core/cutadapt/main'
 //include { CUTADAPT as CUTADAPT_READTHROUGH                  } from '../../../modules/nf-core/cutadapt/main'
 //include { CUTADAPT as CUTADAPT_DOUBLEPRIMER                 } from '../../../modules/nf-core/cutadapt/main'
-include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_STD          } from '../../../modules/local/ampliseq/cutadapt_summary'
-//include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_DOUBLEPRIMER } from '../../../modules/local/ampliseq/cutadapt_summary'
-include { CUTADAPT_SUMMARY_MERGE                            } from '../../../modules/local/ampliseq/cutadapt_summary_merge'
+include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_STD          } from '../../../modules/local/amplicon/cutadapt_summary'
+//include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_DOUBLEPRIMER } from '../../../modules/local/amplicon/cutadapt_summary'
+include { CUTADAPT_SUMMARY_MERGE                            } from '../../../modules/local/amplicon/cutadapt_summary_merge'
 
 workflow CUTADAPT_WORKFLOW {
     take:

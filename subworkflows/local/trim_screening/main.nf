@@ -1,5 +1,5 @@
-include { AMPLISEQ_SIMPLIFIED                                       } from '../ampliseq_simplified/main'
-include { AMPLISEQ_SIMPLIFIED as AMPLISEQ_SIMPLIFIED_RERUN          } from '../ampliseq_simplified/main'
+include { PROCESS_AMPLICONS                                       } from '../process_amplicons/main'
+include { PROCESS_AMPLICONS as PROCESS_AMPLICONS_RERUN          } from '../process_amplicons/main'
 include { GENERATE_PARAMS                                           } from '../../../modules/local/generate_params'
 include { COMPARE_RUNS                                              } from '../../../subworkflows/local/compare_runs/main'
 
@@ -26,7 +26,7 @@ if (params.metadata) {
 }
 
 
-workflow AMPLISEQ_SCREENING {
+workflow TRIM_SCREENING {
     take:
     ch_samplesheet
     
@@ -164,13 +164,13 @@ workflow AMPLISEQ_SCREENING {
         }
 
 
-    // Run simplified version of ampliseq
-    AMPLISEQ_SIMPLIFIED(ch_samplesheet_subset, ch_params, false)
+    // Process the samples with each set of trimming lengths
+    PROCESS_AMPLICONS(ch_samplesheet_subset, ch_params, false)
 
-    ch_runs_summary = AMPLISEQ_SIMPLIFIED.out.runs_summary
-    ch_runs_asv_table = AMPLISEQ_SIMPLIFIED.out.runs_asv_table
-    ch_runs_asv_tax = AMPLISEQ_SIMPLIFIED.out.runs_asv_tax
-    ch_run_qtrim = AMPLISEQ_SIMPLIFIED.out.run_qtrim
+    ch_runs_summary = PROCESS_AMPLICONS.out.runs_summary
+    ch_runs_asv_table = PROCESS_AMPLICONS.out.runs_asv_table
+    ch_runs_asv_tax = PROCESS_AMPLICONS.out.runs_asv_tax
+    ch_run_qtrim = PROCESS_AMPLICONS.out.run_qtrim
  
     //
     // SUBWORKFLOW: Compare runs 
@@ -210,7 +210,7 @@ workflow AMPLISEQ_SCREENING {
             .join( ch_best_run_annotated )
 
         // Re-run the suggested run on all samples and publish it to best_run/
-        AMPLISEQ_SIMPLIFIED_RERUN(ch_samplesheet, ch_params_best, true)
+        PROCESS_AMPLICONS_RERUN(ch_samplesheet, ch_params_best, true)
     
     }
 
@@ -218,12 +218,12 @@ workflow AMPLISEQ_SCREENING {
 
     emit:
     best_run         = ch_best_run
-    multiqc_report   = AMPLISEQ_SIMPLIFIED.out.multiqc_report
-    versions         = AMPLISEQ_SIMPLIFIED.out.versions
+    multiqc_report   = PROCESS_AMPLICONS.out.multiqc_report
+    versions         = PROCESS_AMPLICONS.out.versions
     /*
-    runs_summary     = AMPLISEQ_SIMPLIFIED.out.runs_summary
-    runs_asv_table   = AMPLISEQ_SIMPLIFIED.out.runs_asv_table
-    runs_asv_tax     = AMPLISEQ_SIMPLIFIED.out.runs_asv_tax
+    runs_summary     = PROCESS_AMPLICONS.out.runs_summary
+    runs_asv_table   = PROCESS_AMPLICONS.out.runs_asv_table
+    runs_asv_tax     = PROCESS_AMPLICONS.out.runs_asv_tax
     best_asv_fasta   = ch_best_fasta
     comparison_results = params.skip_run_comparison ? Channel.empty() : COMPARE_RUNS.out
     */

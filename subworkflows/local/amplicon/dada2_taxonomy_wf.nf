@@ -5,13 +5,13 @@
 include { CUTADAPT as CUTADAPT_TAXONOMY  } from '../../../modules/nf-core/cutadapt/main'
 include { VSEARCH_USEARCHGLOBAL          } from '../../../modules/nf-core/vsearch/usearchglobal/main'
 
-include { DADA2_TAXONOMY                               } from '../../../modules/local/ampliseq/dada2_taxonomy_modified'
-include { DADA2_ADDSPECIES                             } from '../../../modules/local/ampliseq/dada2_addspecies_modified'
-include { FORMAT_TAXRESULTS as FORMAT_TAXRESULTS_STD   } from '../../../modules/local/ampliseq/format_taxresults'
-include { FORMAT_TAXRESULTS as FORMAT_TAXRESULTS_ADDSP } from '../../../modules/local/ampliseq/format_taxresults'
-include { ASSIGNSH                                     } from '../../../modules/local/ampliseq/assignsh'
+include { DADA2_TAXONOMY                               } from '../../../modules/local/amplicon/dada2_taxonomy_modified'
+include { DADA2_ADDSPECIES                             } from '../../../modules/local/amplicon/dada2_addspecies_modified'
+include { FORMAT_TAXRESULTS as FORMAT_TAXRESULTS_STD   } from '../../../modules/local/amplicon/format_taxresults'
+include { FORMAT_TAXRESULTS as FORMAT_TAXRESULTS_ADDSP } from '../../../modules/local/amplicon/format_taxresults'
+include { ASSIGNSH                                     } from '../../../modules/local/amplicon/assignsh'
 
-include { makeComplement                 } from '../../../subworkflows/local/ampliseq/utils_nfcore_ampliseq_pipeline'
+include { makeComplement                 } from '../../../subworkflows/local/amplicon/utils_amplicon'
 
 workflow DADA2_TAXONOMY_WF {
     take:
