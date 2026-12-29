@@ -236,7 +236,7 @@ def validateInputParameters() {
         error("Incompatible parameters: `--filter_ssu` cannot be used with `--skip_barrnap` because filtering for SSU's depends on barrnap.")
     }
 
-    String[] sbdi_compatible_databases = [
+    def sbdi_compatible_databases = [
         "coidb","coidb=221216",
         "gtdb","gtdb=R09-RS220","gtdb=R08-RS214","gtdb=R07-RS207","gtdb=R06-RS202","gtdb=R05-RS95",
         "midori2-co1","midori2-co1=gb250",
@@ -249,21 +249,19 @@ def validateInputParameters() {
     ]
     if (params.sbdiexport){
         if (params.sintax_ref_taxonomy ) {
-            if (!Arrays.stream(sbdi_compatible_databases).anyMatch(entry -> params.sintax_ref_taxonomy.toString().equals(entry)) ) {
+            if (!sbdi_compatible_databases.contains(params.sintax_ref_taxonomy.toString()) ) {
                 error("Incompatible parameters: `--sbdiexport` does not work with the chosen database of `--sintax_ref_taxonomy` because the expected taxonomic levels do not match.")
             }
-        } else if (!Arrays.stream(sbdi_compatible_databases).anyMatch(entry -> params.dada_ref_taxonomy.toString().equals(entry)) ) {
+        } else if (!sbdi_compatible_databases.contains(params.dada_ref_taxonomy.toString()) ) {
             error("Incompatible parameters: `--sbdiexport` does not work with the chosen database of `--dada_ref_taxonomy` because the expected taxonomic levels do not match.")
         }
     }
 
     if (params.addsh && !params.dada_ref_databases[params.dada_ref_taxonomy]["shfile"]) {
-        def validDBs = ""
-        for (db in params.dada_ref_databases.keySet()) {
-            if (params.dada_ref_databases[db]["shfile"]) {
-                validDBs += " " + db
-            }
-        }
+        def validDBs = params.dada_ref_databases.keySet()
+            .findAll { db -> params.dada_ref_databases[db]["shfile"] }
+            .collect { db -> " " + db }
+            .join("")
         error("UNITE species hypothesis information is not available for the selected reference database, please use the option `--dada_ref_taxonomy` to select an appropriate database. Currently, the option `--addsh` can only be used together with the following UNITE reference databases:\n" + validDBs + ".")
     }
 

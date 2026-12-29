@@ -8,15 +8,15 @@ process DADA2_FILTNTRIM {
         'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.30.0--r43hf17093f_0' :
         'biocontainers/bioconductor-dada2:1.30.0--r43hf17093f_0' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/args",
+    publishDir "${params.outdir}",
         mode: "$params.publish_dir_mode",
         pattern: "*.args.txt",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/args/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/args",
+    publishDir "${params.outdir}",
         mode: "$params.publish_dir_mode",
         pattern: "*.args.txt",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/args/${filename}" : null }
 
     input:
     tuple val(meta), path(reads), val(trunclenf), val(trunclenr)
@@ -32,9 +32,9 @@ process DADA2_FILTNTRIM {
     def args        = task.ext.args ?: ''
     def in_and_out  = meta.single_end ? "\"${reads}\", \"${meta.id}.filt.fastq.gz\"" : "\"${reads[0]}\", \"${meta.id}_1.filt.fastq.gz\", \"${reads[1]}\", \"${meta.id}_2.filt.fastq.gz\""
     def outfiles    = meta.single_end ? "\"${meta.id}.filt.fastq.gz\"" : "\"${meta.id}_1.filt.fastq.gz\", \"${meta.id}_2.filt.fastq.gz\""
-    def trunclenf   = trunclenf[1].toInteger()
-    def trunclenr   = trunclenr[1].toInteger()
-    def trunc_args  = meta.single_end ? "truncLen = $trunclenf" : "truncLen = c($trunclenf, $trunclenr)"
+    def len_f       = trunclenf[1].toInteger()
+    def len_r       = trunclenr[1].toInteger()
+    def trunc_args  = meta.single_end ? "truncLen = $len_f" : "truncLen = c($len_f, $len_r)"
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(dada2))

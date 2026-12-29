@@ -8,15 +8,13 @@ process DADA2_MERGE {
         'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.22.0--r41h399db7b_0' :
         'biocontainers/bioconductor-dada2:1.22.0--r41h399db7b_0' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
-        saveAs: { filename -> filename == 'versions.yml' ? null : filename },
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' && filename != 'versions.yml' ? "runs/${meta.run}/dada2/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
-        saveAs: { filename -> filename == 'versions.yml' ? null : filename },
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' && filename != 'versions.yml' ? "best_run/${meta.run}_all_samples/dada2/${filename}" : null }
 
 
     input:

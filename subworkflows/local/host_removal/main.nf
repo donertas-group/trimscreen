@@ -31,34 +31,34 @@ include { SUMMARIZER                                                } from '../.
 
 
 
-// specify the ch_fasta_blastn channel if it is not provided via --fasta_blastn
-def ch_fasta_blastn = Channel.empty()
-
-if ( !params.fasta_blastn && params.validation_blastn ) {
-    ch_fasta_blastn = Channel.fromPath(getGenomeAttribute('fasta'))
-} else if ( params.validation_blastn ){
-    // If params.fasta_blastn is there, use it for the creation of the blastn database
-    ch_fasta_blastn = Channel.fromPath(params.fasta_blastn)
-}
-
-// specify the ch_fasta_bbduk channel if it is not provided via --fasta_bbduk
-
-def ch_fasta_bbduk = Channel.empty()
-
-if ( !params.fasta_bbduk && params.classification_bbduk ) {
-    ch_fasta_bbduk = Channel.fromPath(getGenomeAttribute('fasta'))
-} else if ( params.classification_bbduk ){
-    // If params.fasta_bbduk is there, use it for the creation of the blastn database
-    ch_fasta_bbduk = Channel.fromPath(params.fasta_bbduk)
-}
-
-def ch_new_samplesheet = Channel.empty()
-
 workflow HOST_REMOVAL {
     take:
     ch_samplesheet // channel: samplesheet read in from --input
 
     main:
+    // specify the ch_fasta_blastn channel if it is not provided via --fasta_blastn
+    ch_fasta_blastn = Channel.empty()
+
+    if ( !params.fasta_blastn && params.validation_blastn ) {
+        ch_fasta_blastn = Channel.fromPath(getGenomeAttribute('fasta'))
+    } else if ( params.validation_blastn ){
+        // If params.fasta_blastn is there, use it for the creation of the blastn database
+        ch_fasta_blastn = Channel.fromPath(params.fasta_blastn)
+    }
+
+    // specify the ch_fasta_bbduk channel if it is not provided via --fasta_bbduk
+
+    ch_fasta_bbduk = Channel.empty()
+
+    if ( !params.fasta_bbduk && params.classification_bbduk ) {
+        ch_fasta_bbduk = Channel.fromPath(getGenomeAttribute('fasta'))
+    } else if ( params.classification_bbduk ){
+        // If params.fasta_bbduk is there, use it for the creation of the blastn database
+        ch_fasta_bbduk = Channel.fromPath(params.fasta_bbduk)
+    }
+
+    ch_new_samplesheet = Channel.empty()
+
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
    /* 

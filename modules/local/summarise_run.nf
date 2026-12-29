@@ -7,7 +7,7 @@ process SUMMARISE_RUN {
         'oras://community.wave.seqera.io/library/scikit-bio:0.6.3--60b3440d8dded0f7' :
         'community.wave.seqera.io/library/scikit-bio:0.6.3--d9c3c59e2ad6b2b9' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}",
+    publishDir path: { "${params.outdir}/runs/${meta.run}" },
         mode: "$params.publish_dir_mode",
         pattern: "*.csv",
         enabled: params.publish_all_runs

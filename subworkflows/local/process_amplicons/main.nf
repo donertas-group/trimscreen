@@ -1,41 +1,5 @@
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    INPUT AND VARIABLES
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-
-// Input
-
-    //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
-    ch_dada_ref_taxonomy = params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) ? Channel.fromList(params.dada_ref_databases[params.dada_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
-    val_dada_ref_taxonomy = params.dada_ref_taxonomy.replace('=','_').replace('.','_')
-
-if (params.metadata) {
-    ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
-} else { ch_metadata = Channel.empty() }
-
-
-// Set non-params Variables
-single_end = false
-
-if ( params.add_quality_based_trimming && !single_end){// && !params.input_fasta ) {
-    //find_truncation_values = true
-    log.warn "`add_quality_based_trimming` is set to true. A run will be included where reads are truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
-} //else { find_truncation_values = false }
-
-
-
-//use custom taxlevels from --dada_assign_taxlevels or database specific taxlevels if specified in conf/ref_databases.config
-if ( params.dada_ref_taxonomy ) {
-    taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" :
-        params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) && params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] ? params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] : ""
-} else { taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : "" }
-
-// channel for reads under quality-based trimming
-ch_filt_reads_q = Channel.empty()
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
@@ -114,6 +78,31 @@ workflow PROCESS_AMPLICONS {
     //trunclenr
 
     main:
+    //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
+    ch_dada_ref_taxonomy = params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) ? Channel.fromList(params.dada_ref_databases[params.dada_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
+    val_dada_ref_taxonomy = params.dada_ref_taxonomy.replace('=','_').replace('.','_')
+
+    if (params.metadata) {
+        ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
+    } else { ch_metadata = Channel.empty() }
+
+    // Set non-params Variables
+    single_end = false
+
+    if ( params.add_quality_based_trimming && !single_end && !is_rerun){// && !params.input_fasta ) {
+        //find_truncation_values = true
+        log.warn "`add_quality_based_trimming` is set to true. A run will be included where reads are truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
+    } //else { find_truncation_values = false }
+
+    //use custom taxlevels from --dada_assign_taxlevels or database specific taxlevels if specified in conf/ref_databases.config
+    if ( params.dada_ref_taxonomy ) {
+        taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" :
+            params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) && params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] ? params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] : ""
+    } else { taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : "" }
+
+    // channel for reads under quality-based trimming
+    ch_filt_reads_q = Channel.empty()
+
     //
     // Create input channels
     //
@@ -166,7 +155,7 @@ workflow PROCESS_AMPLICONS {
         .map { meta, reads -> [ meta.id ] }
         .collect()
         .subscribe {
-            samples = it.join("\n")
+            def samples = it.join("\n")
             if (params.ignore_empty_input_files) {
                 log.warn "At least one input file for the following sample(s) had too few reads (<$params.min_read_counts):\n$samples\nThe threshold can be adjusted with `--min_read_counts`. Ignoring failed samples and continue!\n"
             } else {
@@ -313,7 +302,7 @@ workflow PROCESS_AMPLICONS {
         .map { meta, rds -> [ meta.id ] }
         .collect()
         .subscribe {
-            samples = it.join("\n")
+            def samples = it.join("\n")
             log.warn "$samples yield(s) empty output files and will be ignored. \n"
         }
     

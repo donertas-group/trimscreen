@@ -4,33 +4,32 @@ include { GENERATE_PARAMS                                           } from '../.
 include { COMPARE_RUNS                                              } from '../../../subworkflows/local/compare_runs/main'
 
 
-// Input
-if (params.metadata) {
-    //ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
-    ch_metadata = Channel
-        .fromPath(params.metadata, checkIfExists: true)
-        .splitCsv(header: true)
-    
-    ch_metadata_samples = ch_metadata.filter { row -> row.condition == "sample" }
-        .map { row -> 
-            // Normalize the string: lowercase it and take the first character
-            def val = row.replicated?.toString()?.toLowerCase()?.trim()
-            def isReplicated = (val == 'true' || val == 't')
-            
-            return [row.sampleID, isReplicated]
-        }
-
-} else { 
-    ch_metadata = Channel.empty() 
-    ch_metadata_samples = Channel.empty()
-}
-
-
 workflow TRIM_SCREENING {
     take:
     ch_samplesheet
     
     main:
+    // Input
+    if (params.metadata) {
+        //ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
+        ch_metadata = Channel
+            .fromPath(params.metadata, checkIfExists: true)
+            .splitCsv(header: true)
+    
+        ch_metadata_samples = ch_metadata.filter { row -> row.condition == "sample" }
+            .map { row -> 
+                // Normalize the string: lowercase it and take the first character
+                def val = row.replicated?.toString()?.toLowerCase()?.trim()
+                def isReplicated = (val == 'true' || val == 't')
+            
+                return [row.sampleID, isReplicated]
+            }
+
+    } else { 
+        ch_metadata = Channel.empty() 
+        ch_metadata_samples = Channel.empty()
+    }
+
 
     //def skip_comparison = params.skip_run_comparison || params.skip_trim_screening
     

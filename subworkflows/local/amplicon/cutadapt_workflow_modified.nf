@@ -3,10 +3,10 @@
  */
 
 include { CUTADAPT as CUTADAPT_BASIC                        } from '../../../modules/nf-core/cutadapt/main'
-//include { CUTADAPT as CUTADAPT_READTHROUGH                  } from '../../../modules/nf-core/cutadapt/main'
-//include { CUTADAPT as CUTADAPT_DOUBLEPRIMER                 } from '../../../modules/nf-core/cutadapt/main'
+include { CUTADAPT as CUTADAPT_READTHROUGH                    } from '../../../modules/nf-core/cutadapt/main'
+include { CUTADAPT as CUTADAPT_DOUBLEPRIMER                   } from '../../../modules/nf-core/cutadapt/main'
 include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_STD          } from '../../../modules/local/amplicon/cutadapt_summary'
-//include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_DOUBLEPRIMER } from '../../../modules/local/amplicon/cutadapt_summary'
+include { CUTADAPT_SUMMARY as CUTADAPT_SUMMARY_DOUBLEPRIMER } from '../../../modules/local/amplicon/cutadapt_summary'
 include { CUTADAPT_SUMMARY_MERGE                            } from '../../../modules/local/amplicon/cutadapt_summary_merge'
 
 workflow CUTADAPT_WORKFLOW {
@@ -97,7 +97,7 @@ workflow CUTADAPT_WORKFLOW {
         .map { meta, reads -> [ meta.id ] }
         .collect()
         .subscribe {
-            samples = it.join("\n")
+            def samples = it.join("\n")
             if (params.ignore_failed_trimming) {
                 log.warn "The following samples had too few reads (<$params.min_read_counts) after trimming with cutadapt:\n$samples\nIgnoring failed samples and continue!\n"
             } else {

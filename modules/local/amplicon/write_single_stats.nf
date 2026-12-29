@@ -7,15 +7,13 @@ process WRITE_SINGLE_STATS {
         'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.30.0--r43hf17093f_0' :
         'biocontainers/bioconductor-dada2:1.30.0--r43hf17093f_0' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
-        saveAs: { filename -> filename == 'versions.yml' ? null : filename },
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' && filename != 'versions.yml' ? "runs/${meta.run}/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
-        saveAs: { filename -> filename == 'versions.yml' ? null : filename },
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' && filename != 'versions.yml' ? "best_run/${meta.run}_all_samples/${filename}" : null }
 
     input:
     tuple val(meta), path('file.tsv')

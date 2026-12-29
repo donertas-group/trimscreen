@@ -7,45 +7,45 @@ process DADA2_ERR {
         'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.30.0--r43hf17093f_0' :
         'biocontainers/bioconductor-dada2:1.30.0--r43hf17093f_0' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/QC",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*{.pdf,convergence.txt}",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/QC/${filename}" : null }
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/QC/svg",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.svg",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/QC/svg/${filename}" : null }
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/args",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/args/${filename}" : null }
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/log",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.log",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/log/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/QC",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*{.pdf,convergence.txt}",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/QC/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/QC/svg",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.svg",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/QC/svg/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/args",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/args/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/log",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.log",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/log/${filename}" : null }
 
 
 
@@ -68,23 +68,8 @@ process DADA2_ERR {
     def args   = task.ext.args   ?: 'nbases = 1e8'
     def seed   = task.ext.seed   ?: '100'
     
-    """
-    #!/usr/bin/env Rscript
-    suppressPackageStartupMessages(library(dada2))
-    set.seed($seed)
-
-    safe_learn <- function(files, out_rds) {
-        err <- tryCatch({
-            learnErrors(files, $args, multithread = $task.cpus, verbose = TRUE)
-        }, error = function(e) {
-            message("Error in learnErrors: ", e\$message)
-            return(NULL) 
-        })
-        saveRDS(err, out_rds)
-        return(err)
-    }
-
-    ${meta.single_end ? 
+    // R code for single-end or paired-end reads, inserted into the script below
+    def learn_errors = meta.single_end ?
         """
         fnFs <- sort(list.files(".", pattern = ".filt.fastq.gz", full.names = TRUE))
         errF <- safe_learn(fnFs, "${prefix}.err.rds")
@@ -98,7 +83,7 @@ process DADA2_ERR {
             # Generate Convergence
             sink("${prefix}.err.convergence.txt"); dada2:::checkConvergence(errF); sink(NULL)
         }
-        """ : 
+        """ :
         """
         fnFs <- sort(list.files(".", pattern = "_1.filt.fastq.gz", full.names = TRUE))
         fnRs <- sort(list.files(".", pattern = "_2.filt.fastq.gz", full.names = TRUE))
@@ -118,7 +103,24 @@ process DADA2_ERR {
             sink("${prefix}_2.err.convergence.txt"); dada2:::checkConvergence(errR); sink(NULL)
         }
         """
+
+    """
+    #!/usr/bin/env Rscript
+    suppressPackageStartupMessages(library(dada2))
+    set.seed($seed)
+
+    safe_learn <- function(files, out_rds) {
+        err <- tryCatch({
+            learnErrors(files, $args, multithread = $task.cpus, verbose = TRUE)
+        }, error = function(e) {
+            message("Error in learnErrors: ", e\$message)
+            return(NULL) 
+        })
+        saveRDS(err, out_rds)
+        return(err)
     }
+
+    ${learn_errors}
 
     write.table('learnErrors\t$args', file = "learnErrors.args.txt", row.names = FALSE, col.names = FALSE, quote = FALSE)
     writeLines(c("\\"${task.process}\\":", paste0("    R: ", paste0(R.Version()[c("major","minor")], collapse = ".")),paste0("    dada2: ", packageVersion("dada2")) ), "versions.yml")

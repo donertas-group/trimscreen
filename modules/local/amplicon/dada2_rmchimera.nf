@@ -8,15 +8,15 @@ process DADA2_RMCHIMERA {
         'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.30.0--r43hf17093f_0' :
         'biocontainers/bioconductor-dada2:1.30.0--r43hf17093f_0' }"
 
-    publishDir "${params.outdir}/runs/${meta.run}/dada2/args",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: "${params.publish_all_runs && meta.run_type != 'suggested'}"
+        saveAs: { filename -> params.publish_all_runs && meta.run_type != 'suggested' ? "runs/${meta.run}/dada2/args/${filename}" : null }
 
-    publishDir "${params.outdir}/best_run/${meta.run}_all_samples/dada2/args",
+    publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
         pattern: "*.args.txt",
-        enabled: "${meta.run_type=='suggested'}"
+        saveAs: { filename -> meta.run_type == 'suggested' ? "best_run/${meta.run}_all_samples/dada2/args/${filename}" : null }
 
 
     input:

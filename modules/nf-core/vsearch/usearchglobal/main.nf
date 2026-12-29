@@ -33,22 +33,22 @@ process VSEARCH_USEARCHGLOBAL {
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     def columns = user_columns ? "--userfields ${user_columns}" : ''
-    switch ( outoption ) {
-        case "alnout": outfmt = "--alnout"; out_ext = 'aln'; break
-        case "biomout": outfmt = "--biomout"; out_ext = 'biom'; break
-        case "blast6out": outfmt = "--blast6out"; out_ext = 'txt'; break
-        case "mothur_shared_out": outfmt = "--mothur_shared_out"; out_ext = 'mothur'; break
-        case "otutabout": outfmt = "--otutabout"; out_ext = 'otu'; break
-        case "samout": outfmt = "--samout"; out_ext = 'sam'; break
-        case "uc": outfmt = "--uc"; out_ext = 'uc'; break
-        case "userout": outfmt = "--userout"; out_ext = 'tsv'; break
-        case "lcaout": outfmt = "--lcaout"; out_ext = 'lca'; break
-        default:
-            outfmt = "--alnout";
-            out_ext = 'aln';
-            log.warn("Unknown output file format provided (${outoption}): selecting pairwise alignments (alnout)");
-            break
+    def formats = [
+        alnout           : 'aln',
+        biomout          : 'biom',
+        blast6out        : 'txt',
+        mothur_shared_out: 'mothur',
+        otutabout        : 'otu',
+        samout           : 'sam',
+        uc               : 'uc',
+        userout          : 'tsv',
+        lcaout           : 'lca'
+    ]
+    if (!formats.containsKey(outoption)) {
+        log.warn("Unknown output file format provided (${outoption}): selecting pairwise alignments (alnout)")
     }
+    def outfmt = formats.containsKey(outoption) ? "--${outoption}" : "--alnout"
+    def out_ext = formats.containsKey(outoption) ? formats[outoption] : 'aln'
     """
     vsearch \\
         --usearch_global $queryfasta \\

@@ -1164,6 +1164,12 @@
                     "description": "Custom MultiQC yaml file containing HTML including a methods description.",
                     "fa_icon": "fas fa-cog"
                 },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "description": "Suffix to add to the names of the execution reports. By default the date and time in the format yyyy-MM-dd_HH-mm-ss.",
+                    "fa_icon": "far calendar",
+                    "hidden": true
+                },
                 "validate_params": {
                     "type": "boolean",
                     "description": "Boolean whether to validate parameters against the schema at runtime",
