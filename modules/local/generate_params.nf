@@ -7,25 +7,25 @@ process GENERATE_PARAMS {
         'community.wave.seqera.io/library/scikit-bio:0.6.3--d9c3c59e2ad6b2b9' }"
 
     input:
-      val marker_size_min
-      val minimum_overlap
-      val screen_interval
-      val read_length
-      val FW_primer_len
-      val RV_primer_len
-      val trunclenf_range
-      val trunclenr_range
-      val skip_trim_screening
-      val trunclenf
-      val trunclenr
+    val marker_size_min
+    val minimum_overlap
+    val screen_interval
+    val read_length
+    val FW_primer_len
+    val RV_primer_len
+    val trunclenf_range
+    val trunclenr_range
+    val skip_trim_screening
+    val trunclenf
+    val trunclenr
 
     output:
-      path "summary_params_settings.csv", emit: params_csv
+    path "summary_params_settings.csv", emit: params_csv
 
     script:
     def trunclen_arg = (trunclenf_range != '' &&
-                       trunclenr_range != '') ?
-                       "--trunclenf_range ${trunclenf_range} --trunclenr_range ${trunclenr_range}" : ""
+                        trunclenr_range != '') ?
+                        "--trunclenf_range ${trunclenf_range} --trunclenr_range ${trunclenr_range}" : ""
     def skip_arg = skip_trim_screening ? "--skip_trim_screening --trunclenf ${trunclenf} --trunclenr ${trunclenr}" : ""
     """
     set -euo pipefail

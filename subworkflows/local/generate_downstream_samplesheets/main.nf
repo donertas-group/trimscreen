@@ -13,7 +13,7 @@ process WRITE_SAMPLESHEET {
     script:
     def lines = [header.join(sep)] + sample_info_list.collect { it.values().join(sep) }
     def content = lines.join('\n')
-    
+
     """
     echo '${content}' > samplesheet.${format}
     """
@@ -36,7 +36,7 @@ workflow GENERATE_DOWNSTREAM_SAMPLESHEETS {
         }
 
     def header = ['sampleID', 'forwardReads', 'reverseReads']
-    
+
     WRITE_SAMPLESHEET(
         format,
         ["csv":",", "tsv":"\t", "txt":"\t"][format],

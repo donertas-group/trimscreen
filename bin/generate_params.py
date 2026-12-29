@@ -32,7 +32,7 @@ def parse_args():
     # Required arguments (for mandatory algorithm)
     parser.add_argument("--marker_size_min", type=int, required=True,
                         help="Minimum marker size.")
-    parser.add_argument("--minimum_overlap", type=int, 
+    parser.add_argument("--minimum_overlap", type=int,
                         help="Minimum required overlap.")
     parser.add_argument("--screen_interval", type=int, required=True,
                         help="Difference between two consecutive values of a trimming parameter.")
@@ -45,7 +45,7 @@ def parse_args():
     parser.add_argument("--outdir", "-o", type=str, required=True,
                         help="Output directory.")
 
-    # Optional arguments 
+    # Optional arguments
     parser.add_argument("--trunclenf_range", "-f", type=str,
                         help="Format: 'min:interval:max', 'value1,value2', or 'value'.")
     parser.add_argument("--trunclenr_range", "-r", type=str,

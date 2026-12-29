@@ -28,7 +28,7 @@ process WRITE_SINGLE_STATS {
     script:
     """
     #!/usr/bin/env Rscript
-    
+
     x <- read.table(\"file.tsv\", header = TRUE, sep = "\t", stringsAsFactors = FALSE)
 
     #write

@@ -112,13 +112,13 @@ workflow PROCESS_AMPLICONS {
 
 
     ch_input_reads = ch_samplesheet
-        .map{ meta, readfw, readrv -> 
+        .map{ meta, readfw, readrv ->
             meta.single_end = single_end.toBoolean()
             return [meta, [readfw, readrv]]
         }
 
- // long_read option in detaxizer is disabled from here
-/*        
+    // long_read option in detaxizer is disabled from here
+/*
         def reads = single_end ? readfw : [readfw,readrv]
         if ( !meta.single_end && !readrv ) { error("Entry `reverseReads` is missing in $params.input for $meta.sample, either correct the samplesheet or use `--single_end`, `--pacbio`, or `--iontorrent`") } // make sure that reverse reads are present when single_end isn't specified
         if ( !meta.single_end && ( readfw.getSimpleName() == meta.sample || readrv.getSimpleName() == meta.sample ) ) { error("Entry `sampleID` cannot be identical to simple name of `forwardReads` or `reverseReads`, please change `sampleID` in $params.input for sample $meta.sample") } // sample name and any file name without extensions aren't identical, because rename_raw_data_files.nf would forward 3 files (2 renamed +1 input) instead of 2 in that case
@@ -201,16 +201,16 @@ workflow PROCESS_AMPLICONS {
     ch_trimmed_reads
         .combine(ch_params)
         .map { meta, reads, run, trunclenf, trunclenr, run_type ->
-               def new_meta = meta + [ sample: meta.id, id: "${meta.id}.${run}", run: run,
-                                       trunclenf: trunclenf, trunclenr: trunclenr, run_type: run_type]
-               tuple(new_meta, reads)}
+                def new_meta = meta + [ sample: meta.id, id: "${meta.id}.${run}", run: run,
+                                        trunclenf: trunclenf, trunclenr: trunclenr, run_type: run_type]
+                tuple(new_meta, reads)}
         .set{ ch_trimmed_w_meta }
 
     //
     // SUBWORKFLOW: Read preprocessing & QC plotting with DADA2
     //
     DADA2_PREPROCESSING (
-        ch_trimmed_w_meta, 
+        ch_trimmed_w_meta,
         false, // replacing single_end
         false // replacing find_truncation_values
         //trunclenr
@@ -223,7 +223,7 @@ workflow PROCESS_AMPLICONS {
 
     if (params.add_quality_based_trimming && !is_rerun) { // screening only; if suggested, it is re-run with its fixed lengths
         ch_trimmed_reads
-            .map { meta, reads -> 
+            .map { meta, reads ->
             def new_meta = meta + [ sample: meta.id, run: "run_qualitybased", run_type: "quality_based"]
             tuple(new_meta, reads)}
             .set{ ch_trimmed_w_qparams }
@@ -235,7 +235,7 @@ workflow PROCESS_AMPLICONS {
             //trunclenr
             //trunclenr
         ).reads.set { ch_filt_reads_q }
-        
+
         // Leave the quality-based run out if a screened run has the same lengths, as both would give the same results
         ch_filt_reads_q_new = ch_filt_reads_q
             .combine( ch_params.map { run, trunclenf, trunclenr, run_type -> run }.toList().map { runs -> [runs] } )
@@ -246,8 +246,8 @@ workflow PROCESS_AMPLICONS {
         ch_filt_logs = ch_filt_logs.mix(DADA2_PREPROCESSING_Q.out.logs)
     }
 
-    ch_versions = ch_versions.mix(DADA2_PREPROCESSING.out.versions) 
-    
+    ch_versions = ch_versions.mix(DADA2_PREPROCESSING.out.versions)
+
     //
     // MODULES: ASV generation with DADA2
     //
@@ -270,9 +270,9 @@ workflow PROCESS_AMPLICONS {
     ch_err_branched.failed
         .map { meta, rds -> meta.run }
         .collect()
-        .subscribe { 
+        .subscribe {
             if (it) {
-                log.warn "The following runs failed DADA2_ERR and will be skipped: \n${it.join('\n')}" 
+                log.warn "The following runs failed DADA2_ERR and will be skipped: \n${it.join('\n')}"
             }
         }
 
@@ -305,9 +305,9 @@ workflow PROCESS_AMPLICONS {
             def samples = it.join("\n")
             log.warn "$samples yield(s) empty output files and will be ignored. \n"
         }
-    
 
- //   DADA2_RMCHIMERA ( DADA2_DENOISING.out.seqtab )
+
+    //   DADA2_RMCHIMERA ( DADA2_DENOISING.out.seqtab )
 
     //group by sequencing run & group by meta
     DADA2_RMCHIMERA ( ch_denoised_seqtab.passed )
@@ -321,7 +321,7 @@ workflow PROCESS_AMPLICONS {
     DADA2_STATS ( ch_track_numbers )
     ch_versions = ch_versions.mix(DADA2_STATS.out.versions)
 
-    
+
     // modified: process each run separately
     // join by meta, so that each run gets its own statistics regardless of the order in which runs finish
     DADA2_MERGE ( DADA2_STATS.out.stats.join( DADA2_RMCHIMERA.out.rds ) )
@@ -329,11 +329,11 @@ workflow PROCESS_AMPLICONS {
     ch_versions = ch_versions.mix(DADA2_MERGE.out.versions)
 
     WRITE_SINGLE_STATS (DADA2_MERGE.out.dada2stats)
-    ch_stats = DADA2_MERGE.out.dada2stats 
+    ch_stats = DADA2_MERGE.out.dada2stats
 
     ch_dada2_fasta = DADA2_MERGE.out.fasta
     ch_dada2_asv = DADA2_MERGE.out.asv//.map { meta, asv -> tuple(meta, asv) }
-    
+
     ch_unfiltered_fasta = ch_dada2_fasta
 
     //
@@ -347,13 +347,13 @@ workflow PROCESS_AMPLICONS {
         ch_dada2_fasta = FILTER_LEN_ASV.out.fasta
         ch_dada2_asv = FILTER_LEN_ASV.out.asv
         // Make sure that not all sequences were removed. Modified: report by run
-       //ch_dada2_fasta.subscribe { if (it.countLines() == 0) error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs, please adjust settings.") }
-       /* ch_dada2_fasta.subscribe { 
-            meta, file -> 
-            if (file.countLines() == 0) 
-                error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs for ${meta.run}, please adjust settings.") 
+        //ch_dada2_fasta.subscribe { if (it.countLines() == 0) error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs, please adjust settings.") }
+        /* ch_dada2_fasta.subscribe {
+            meta, file ->
+            if (file.countLines() == 0)
+                error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs for ${meta.run}, please adjust settings.")
         }*/
-    
+
         ch_dada2_fasta = ch_dada2_fasta.filter { meta, file ->
             if (file.countLines() == 0) {
                 log.warn "ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs for ${meta.run}. This run is dropped. Please adjust settings."
@@ -363,7 +363,7 @@ workflow PROCESS_AMPLICONS {
         }
     }
 
-    ch_full_fasta = ch_dada2_fasta    
+    ch_full_fasta = ch_dada2_fasta
     ch_fasta = ch_dada2_fasta
 
 
@@ -379,7 +379,7 @@ workflow PROCESS_AMPLICONS {
     ch_versions = ch_versions.mix(FORMAT_TAXONOMY.out.versions)
     ch_assigntax = FORMAT_TAXONOMY.out.assigntax
     ch_addspecies = FORMAT_TAXONOMY.out.addspecies
-   
+
     DADA2_TAXONOMY_WF (
         ch_assigntax,
         ch_addspecies,
@@ -552,7 +552,7 @@ workflow PROCESS_AMPLICONS {
     runs_summary   =  ch_stats
     runs_asv_table =  DADA2_MERGE.out.asv
     runs_asv_tax   =  DADA2_TAXONOMY_WF.out.tax
-    runs_asv_fasta =  ch_fasta 
+    runs_asv_fasta =  ch_fasta
     run_qtrim  = ch_filt_reads_q
     multiqc_report =  ch_multiqc_report_list      // MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
     versions       =  ch_versions                 // channel: [ path(versions.yml) ]

@@ -17,7 +17,7 @@ def parse_args(args=None):
     parser.add_argument("-i", "--input", nargs=4, required=True,
                         help="summary_file asv_file tax_file run_name")
 
-    parser.add_argument("-m", "--metadata", required=False, 
+    parser.add_argument("-m", "--metadata", required=False,
                         help="Metadata CSV with columns: sampleID, replicated, bio_sample")
 
     return parser.parse_args()

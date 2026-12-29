@@ -42,9 +42,9 @@ workflow TRIMSCREEN {
         TRIM_SCREENING (ch_samplesheet)
         multiqc_report = TRIM_SCREENING.out.multiqc_report
     }
-    
+
     best_run = TRIM_SCREENING.out.best_run
-    
+
     // Not run if no run is suggested, i.e. if the comparison is skipped
     WRITE_AMPLISEQ_COMMAND ( best_run )
 

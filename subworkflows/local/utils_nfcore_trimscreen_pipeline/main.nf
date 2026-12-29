@@ -218,7 +218,7 @@ def validateInputParameters() {
         // Need fixed lengths, the quality-based run, or both
         if (!hasTrunc && !params.add_quality_based_trimming) {
             errors << "--skip_trim_screening needs trimming lengths: set --trunclenf and --trunclenr (0 for no trimming), " +
-                      "or set --add_quality_based_trimming to use lengths based on read quality."
+                        "or set --add_quality_based_trimming to use lengths based on read quality."
         }
         if (!hasTrunc && params.add_quality_based_trimming) {
             log.info "No trimming lengths given: only the quality-based run will be processed."
@@ -233,16 +233,16 @@ def validateInputParameters() {
         // Screening active (default)
         if (!hasRange && params.marker_size_min == null) {
             errors << "Missing required parameter: --marker_size_min (minimum size of the expected marker amplicon) is needed to choose the trimming lengths. " +
-                      "It is only optional with --trunclenf_range and --trunclenr_range, or with --skip_trim_screening."
+                        "It is only optional with --trunclenf_range and --trunclenr_range, or with --skip_trim_screening."
         }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range were given and will be used for screening; " +
-                     "--minimum_overlap and --screen_interval will be overwritten."
+                    "--minimum_overlap and --screen_interval will be overwritten."
             // TODO: validate range format here
         }
         if (hasTrunc) {
             log.warn "--trunclenf / --trunclenr are ignored because trim screening is active; " +
-                     "truncation lengths will come from screening."
+                    "truncation lengths will come from screening."
         }
     }
 
@@ -254,7 +254,7 @@ def validateInputParameters() {
     }
     if (!params.rerun_best_run && !params.skip_run_comparison) {
         log.info "The suggested run will be reported in compare_runs/report.txt, but not re-run on all samples. Set `rerun_best_run: true` in a params file to do so." +
-                 (params.publish_all_runs ? "" : " ASV tables and taxonomy of the screened runs are not saved, as `publish_all_runs` is false.")
+                (params.publish_all_runs ? "" : " ASV tables and taxonomy of the screened runs are not saved, as `publish_all_runs` is false.")
     }
 
     //
@@ -321,7 +321,7 @@ def toolCitationText() {
             params["classification_bbduk"] ? "BBMap (Bushnell B. 2022)," : "",
             params["validation_blastn"] ? "BLAST (Altschul et al. 1990)," : "",
             params["validation_blastn"] | params["enable_filter"] | params["classification_bbduk"] ? "seqkit (Shen et al. 2016)," : "",
-             "."
+            "."
         ].join(' ').trim()
 
     return citation_text

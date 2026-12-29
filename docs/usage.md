@@ -17,11 +17,11 @@ S10B,/path/to/E10B_R1.fastq.gz,/path/to/E10B_R2.fastq.gz
 C01,/path/to/control_R1.fastq.gz,/path/to/control_R2.fastq.gz
 ```
 
-| Column         | Description                                                                                                    |
-| -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `sampleID`     | Unique sample name. It must start with a letter and contain only letters, numbers and underscores.             |
-| `forwardReads` | Full path or URL to the forward reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`.          |
-| `reverseReads` | Full path or URL to the reverse reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`.          |
+| Column         | Description                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| `sampleID`     | Unique sample name. It must start with a letter and contain only letters, numbers and underscores.    |
+| `forwardReads` | Full path or URL to the forward reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`. |
+| `reverseReads` | Full path or URL to the reverse reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`. |
 
 Only paired-end data is supported. If a sample was sequenced several times, merge its files before running the pipeline.
 
@@ -36,12 +36,12 @@ S10B,sample,TRUE,S10
 C01,control,FALSE,C01
 ```
 
-| Column       | Description                                                                    |
-| ------------ | ------------------------------------------------------------------------------ |
-| `sampleID`   | Sample name, as in the samplesheet.                                            |
-| `condition`  | `sample` or `control`. Controls are not used for the screening.                |
-| `replicated` | `TRUE` if the sample has replicates, otherwise `FALSE`.                        |
-| `bio_sample` | Name of the biological sample. Replicates share the same name.                 |
+| Column       | Description                                                     |
+| ------------ | --------------------------------------------------------------- |
+| `sampleID`   | Sample name, as in the samplesheet.                             |
+| `condition`  | `sample` or `control`. Controls are not used for the screening. |
+| `replicated` | `TRUE` if the sample has replicates, otherwise `FALSE`.         |
+| `bio_sample` | Name of the biological sample. Replicates share the same name.  |
 
 ## Running the pipeline
 
@@ -59,8 +59,8 @@ nextflow run donertas-group/trimscreen \
 with:
 
 ```yaml title="params.yaml"
-FW_primer: 'GTGYCAGCMGCCGCGGTAA'
-RV_primer: 'GGACTACNVGGGTWTCTAAT'
+FW_primer: "GTGYCAGCMGCCGCGGTAA"
+RV_primer: "GGACTACNVGGGTWTCTAAT"
 marker_size_min: 230
 ```
 
@@ -94,11 +94,11 @@ nextflow run donertas-group/trimscreen -profile docker -params-file params.yaml
 with:
 
 ```yaml title="params.yaml"
-input: './samplesheet.csv'
-metadata: './metadata.csv'
-outdir: './results/'
-FW_primer: 'GTGYCAGCMGCCGCGGTAA'
-RV_primer: 'GGACTACNVGGGTWTCTAAT'
+input: "./samplesheet.csv"
+metadata: "./metadata.csv"
+outdir: "./results/"
+FW_primer: "GTGYCAGCMGCCGCGGTAA"
+RV_primer: "GGACTACNVGGGTWTCTAAT"
 marker_size_min: 230
 ```
 

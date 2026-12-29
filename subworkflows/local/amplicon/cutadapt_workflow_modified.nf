@@ -71,18 +71,18 @@ workflow CUTADAPT_WORKFLOW {
         .toList()
 
     // in case ch_failed is empty, create a dummy entry
-    ch_failed_runs = Channel.value([[run:''],'']) 
+    ch_failed_runs = Channel.value([[run:''],''])
         .map { meta, reads -> meta.run }
         .unique()
         .collect()
         .toList()
-   // ch_failed_runs.mix(ch_failed ).set {ch_failed_runs}  ///// if run, error////
- 
+    // ch_failed_runs.mix(ch_failed ).set {ch_failed_runs}  ///// if run, error////
+
     // Filter out the failed runs from the passed samples
     ch_trimmed_reads_passed = ch_trimmed_reads_result.passed
-       // .combine(ch_failed_runs)
-       // .filter {meta, reads, failed_runs -> !(meta.run in failed_runs) }
-       // .map { meta, reads, failed_runs -> [meta, reads] }
+        // .combine(ch_failed_runs)
+        // .filter {meta, reads, failed_runs -> !(meta.run in failed_runs) }
+        // .map { meta, reads, failed_runs -> [meta, reads] }
 
     // Log the failed runs
     ch_failed

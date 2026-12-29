@@ -7,7 +7,7 @@ include { COMPARE_RUNS                                              } from '../.
 workflow TRIM_SCREENING {
     take:
     ch_samplesheet
-    
+
     main:
     // Input
     if (params.metadata) {
@@ -15,24 +15,24 @@ workflow TRIM_SCREENING {
         ch_metadata = Channel
             .fromPath(params.metadata, checkIfExists: true)
             .splitCsv(header: true)
-    
+
         ch_metadata_samples = ch_metadata.filter { row -> row.condition == "sample" }
-            .map { row -> 
+            .map { row ->
                 // Normalize the string: lowercase it and take the first character
                 def val = row.replicated?.toString()?.toLowerCase()?.trim()
                 def isReplicated = (val == 'true' || val == 't')
-            
+
                 return [row.sampleID, isReplicated]
             }
 
-    } else { 
-        ch_metadata = Channel.empty() 
+    } else {
+        ch_metadata = Channel.empty()
         ch_metadata_samples = Channel.empty()
     }
 
 
     //def skip_comparison = params.skip_run_comparison || params.skip_trim_screening
-    
+
     // generate sets of parameters based on input ranges
     FW_primer_len = (params.FW_primer && !params.skip_cutadapt) ? params.FW_primer.size() : 0
     RV_primer_len = (params.RV_primer && !params.skip_cutadapt) ? params.RV_primer.size() : 0
@@ -45,10 +45,10 @@ workflow TRIM_SCREENING {
         ch_samplesheet_samples = ch_samplesheet
             .map { meta, read1, read2 -> [meta.id, [meta, read1, read2]] }
             .join (ch_metadata_samples)
-            .map { id, tuple, replicated -> [tuple, replicated] }            
-    
-    } else {     
-        ch_samplesheet_samples = ch_samplesheet.map { tuple -> [tuple, false] } 
+            .map { id, tuple, replicated -> [tuple, replicated] }
+
+    } else {
+        ch_samplesheet_samples = ch_samplesheet.map { tuple -> [tuple, false] }
     }
 
     // Read length per sample: longest of the first 1000 forward reads, as single reads can be much shorter.
@@ -87,8 +87,8 @@ workflow TRIM_SCREENING {
     } else {
         GENERATE_PARAMS (
             params.marker_size_min ?: 0, // only used if lengths are chosen automatically
-            params.minimum_overlap, 
-            params.screen_interval, 
+            params.minimum_overlap,
+            params.screen_interval,
             ch_read_length,
             FW_primer_len,
             RV_primer_len,
@@ -101,12 +101,12 @@ workflow TRIM_SCREENING {
 
         ch_params = GENERATE_PARAMS.out.params_csv
             .splitCsv(header: true, sep: ',')
-            .map { row -> 
-                def run_type = row.run_type ?: "screened" 
-                return tuple(row.run, row.trunclenf, row.trunclenr, run_type) } 
+            .map { row ->
+                def run_type = row.run_type ?: "screened"
+                return tuple(row.run, row.trunclenf, row.trunclenr, run_type) }
     }
 
-    // Subset samples 
+    // Subset samples
     ch_is_best_run = quality_only ? Channel.of("quality_based") : ch_params
         .map { run, trunclenf, trunclenr, run_type -> run_type }
         .unique()
@@ -132,7 +132,7 @@ workflow TRIM_SCREENING {
                 def replicates = all_items.findAll { item -> item[1] }.collect { item -> item[0] }.shuffled(rng)
                 def non_replicates = all_items.findAll { item -> !item[1] }.collect { item -> item[0] }.shuffled(rng)
                 def sorted_samples = replicates + non_replicates
-                
+
                 if (subset_samples < sorted_samples.size()) {
                     log.info "Selecting ${subset_samples} samples (prioritizing ${replicates.size()} replicates) out of ${sorted_samples.size()} total"
                     return sorted_samples.take(subset_samples)
@@ -158,16 +158,16 @@ workflow TRIM_SCREENING {
             if (count > 10000) {
                 log.warn """
         ================================================================================
-        WARNING: Too many sample-runs 
+        WARNING: Too many sample-runs
         ================================================================================
         Sample numbers and parameter settings result in ${count} sample-runs.
         This can take a long time to finish, or take too much computing resources.
-        
+
         Recommendations:
         - Consider subsetting your samples further with `--subset_samples`
-        - Reduce the number of parameters to be screened by 
-          1. increasing `--screen_interval` or
-          2. adjusting `--trunclenf_range` and/or `--trunclenr_range`
+        - Reduce the number of parameters to be screened by
+        1. increasing `--screen_interval` or
+        2. adjusting `--trunclenf_range` and/or `--trunclenr_range`
         ================================================================================
                 """
             } else {
@@ -183,15 +183,15 @@ workflow TRIM_SCREENING {
     ch_runs_asv_table = PROCESS_AMPLICONS.out.runs_asv_table
     ch_runs_asv_tax = PROCESS_AMPLICONS.out.runs_asv_tax
     ch_run_qtrim = PROCESS_AMPLICONS.out.run_qtrim
- 
+
     //
-    // SUBWORKFLOW: Compare runs 
+    // SUBWORKFLOW: Compare runs
     //
     if (!params.skip_run_comparison) {
-        COMPARE_RUNS ( 
-            ch_runs_summary, 
-            ch_runs_asv_table, 
-            ch_runs_asv_tax, 
+        COMPARE_RUNS (
+            ch_runs_summary,
+            ch_runs_asv_table,
+            ch_runs_asv_tax,
             ch_run_qtrim
         )
 
@@ -215,7 +215,7 @@ workflow TRIM_SCREENING {
 
         // Create updated metadata channel with run_type = "suggested" for best runs
         ch_best_run_annotated = ch_best_run
-            .map { run -> [run, "suggested"] }        
+            .map { run -> [run, "suggested"] }
 
         // The quality-based run is not in ch_params, so its lengths are added here
         ch_params_best = ch_params
@@ -226,7 +226,7 @@ workflow TRIM_SCREENING {
 
         // Re-run the suggested run on all samples and publish it to best_run/
         PROCESS_AMPLICONS_RERUN(ch_samplesheet, ch_params_best, true)
-    
+
     }
 
 

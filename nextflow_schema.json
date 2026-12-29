@@ -273,19 +273,23 @@
                     "type": ["string", "integer"],
                     "default": "190:5:300",
                     "description": ".",
-                    "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"},
+                    "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"
+                },
                 "trunclenr_range": {
                     "type": ["string", "integer"],
                     "default": "190:5:300",
                     "description": ".",
-                    "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"},
+                    "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"
+                },
                 "marker_size_min": {
                     "type": "integer",
-                    "description": "Minimum amplicon size expected. Required, unless `--trunclenf_range` and `--trunclenr_range` or `--skip_trim_screening` are set."},
+                    "description": "Minimum amplicon size expected. Required, unless `--trunclenf_range` and `--trunclenr_range` or `--skip_trim_screening` are set."
+                },
                 "minimum_overlap": {
                     "type": "integer",
                     "default": 50,
-                    "description": "Minimum overlap for paired-end reads merging."},
+                    "description": "Minimum overlap for paired-end reads merging."
+                },
                 "min_sample_reads": {
                     "type": "integer",
                     "default": 2000,
@@ -296,11 +300,13 @@
                 "screen_interval": {
                     "type": "integer",
                     "default": 10,
-                    "description": "Fixed difference between two consecutive values of a trimming parameter."},
+                    "description": "Fixed difference between two consecutive values of a trimming parameter."
+                },
                 "read_length": {
                     "type": "integer",
                     "default": 250,
-                    "description": "Read length in raw fastq files."},   
+                    "description": "Read length in raw fastq files."
+                },
                 "add_quality_based_trimming": {
                     "type": "boolean",
                     "default": false,
@@ -310,8 +316,9 @@
                     "type": "boolean",
                     "default": true,
                     "description": "If suggestion is based on comparing runs where each sample-run is rarefied to the lowest read number per sample among the filtered runs."
-              }
-             }},
+                }
+            }
+        },
         "sequencing_input": {
             "title": "Sequencing input",
             "type": "object",
@@ -381,16 +388,16 @@
                     "help_text": "When read sequences are trimmed, untrimmed read pairs are discarded routinely. Use this option to retain untrimmed read pairs. This is usually not recommended and is only of advantage for specific protocols that prevent sequencing PCR primers. ",
                     "fa_icon": "far fa-plus-square"
                 },
-                "cutadapt_fw_fixed_cut":{
+                "cutadapt_fw_fixed_cut": {
                     "type": "integer",
                     "default": 0,
                     "description": "Number of bases removed from the beginning or end of forward read. If positive, the bases are removed from the beginning (5'). If negative, the bases are removed from the end (3'). Follows the cutadapt flag --cut/-u."
-                },      
-                "cutadapt_rv_fixed_cut":{
+                },
+                "cutadapt_rv_fixed_cut": {
                     "type": "integer",
                     "default": 0,
                     "description": "Number of bases removed from the beginning or end of reverse read. If positive, the bases are removed from the beginning (5'). If negative, the bases are removed from the end (3'). Follows the cutadapt flag -U."
-                },      
+                },
                 "cutadapt_min_overlap": {
                     "type": "integer",
                     "default": 3,

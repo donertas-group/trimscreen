@@ -97,11 +97,11 @@ workflow DADA2_PREPROCESSING {
     //Filter empty files
     DADA2_FILTNTRIM.out.reads_logs_args
         .branch {
-/*            failed: it[0].single_end ? 
-                        it[1].countFastq() < params.min_read_counts : 
+/*            failed: it[0].single_end ?
+                        it[1].countFastq() < params.min_read_counts :
                         it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
-            success: it[0].single_end ? 
-                        it[1].countFastq() >= params.min_read_counts : 
+            success: it[0].single_end ?
+                        it[1].countFastq() >= params.min_read_counts :
                         it[1][0].countFastq() >= params.min_read_counts && it[1][1].countFastq() >= params.min_read_counts
 */
 /* changed to paired_end only*/
@@ -112,7 +112,7 @@ workflow DADA2_PREPROCESSING {
         .set { ch_dada2_filtntrim_results }
 
     //ch_dada2_filtntrim_results.passed.set { ch_dada2_filtntrim_results_passed }
-    
+
     ch_dada2_filtntrim_results.failed
         .map { meta, reads, logs, args -> [ meta.id ] }
         .collect()
@@ -133,8 +133,8 @@ workflow DADA2_PREPROCESSING {
         .max { it[0] }
         .flatMap {it[1]}
         .flatMap {it}
-        .set { ch_dada2_filtntrim_results_passed }       
-*/  
+        .set { ch_dada2_filtntrim_results_passed }
+*/
     ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.success
 
     // Break apart the reads and logs so that only the samples

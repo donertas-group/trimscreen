@@ -61,7 +61,7 @@ workflow HOST_REMOVAL {
 
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
-   /* 
+    /*
     ch_short = ch_samplesheet.branch {
         shortReads: it[1]
         }.shortReads.map{
@@ -84,7 +84,7 @@ workflow HOST_REMOVAL {
 */
     ch_reads = ch_samplesheet
         .map { meta, short_reads_fastq_1, short_reads_fastq_2 ->
-               [meta + [ single_end: false, long_reads: false , amount_of_files: 2 ], [ short_reads_fastq_1, short_reads_fastq_2 ] ]
+                [meta + [ single_end: false, long_reads: false , amount_of_files: 2 ], [ short_reads_fastq_1, short_reads_fastq_2 ] ]
         }
 
     //
@@ -309,7 +309,7 @@ workflow HOST_REMOVAL {
         )
 
         ch_versions = ch_versions.mix(FILTER.out.versions.first())
-    
+
     }
 
     //
@@ -356,7 +356,7 @@ workflow HOST_REMOVAL {
 
         ch_summary = SUMMARIZER (ch_summary)
         ch_versions = ch_versions.mix(ch_summary.versions)
-    
+
         GENERATE_DOWNSTREAM_SAMPLESHEETS( RENAME_FASTQ_HEADERS_AFTER.out.fastq )
         ch_new_samplesheet = GENERATE_DOWNSTREAM_SAMPLESHEETS.out.samplesheet
     }

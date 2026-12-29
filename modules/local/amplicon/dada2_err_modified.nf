@@ -67,14 +67,14 @@ process DADA2_ERR {
     def prefix = task.ext.prefix ?: "${meta.run}"
     def args   = task.ext.args   ?: 'nbases = 1e8'
     def seed   = task.ext.seed   ?: '100'
-    
+
     // R code for single-end or paired-end reads, inserted into the script below
     def learn_errors = meta.single_end ?
         """
         fnFs <- sort(list.files(".", pattern = ".filt.fastq.gz", full.names = TRUE))
         errF <- safe_learn(fnFs, "${prefix}.err.rds")
         cat(if (is.null(errF)) "failed" else "passed", file = "err_status.txt")
-        
+
         if(!is.null(errF)){
             # Generate PDF
             pdf("${prefix}.err.pdf"); plotErrors(errF, nominalQ = TRUE); dev.off()
@@ -87,18 +87,18 @@ process DADA2_ERR {
         """
         fnFs <- sort(list.files(".", pattern = "_1.filt.fastq.gz", full.names = TRUE))
         fnRs <- sort(list.files(".", pattern = "_2.filt.fastq.gz", full.names = TRUE))
-        
+
         errF <- safe_learn(fnFs, "${prefix}_1.err.rds")
         errR <- safe_learn(fnRs, "${prefix}_2.err.rds")
         cat(if (is.null(errF) || is.null(errR)) "failed" else "passed", file = "err_status.txt")
-        
+
         if(!is.null(errF) && !is.null(errR)){
             pdf("${prefix}_1.err.pdf"); plotErrors(errF, nominalQ = TRUE); dev.off()
             svg("${prefix}_1.err.svg"); plotErrors(errF, nominalQ = TRUE); dev.off()
-            
+
             pdf("${prefix}_2.err.pdf"); plotErrors(errR, nominalQ = TRUE); dev.off()
             svg("${prefix}_2.err.svg"); plotErrors(errR, nominalQ = TRUE); dev.off()
-            
+
             sink("${prefix}_1.err.convergence.txt"); dada2:::checkConvergence(errF); sink(NULL)
             sink("${prefix}_2.err.convergence.txt"); dada2:::checkConvergence(errR); sink(NULL)
         }
@@ -114,7 +114,7 @@ process DADA2_ERR {
             learnErrors(files, $args, multithread = $task.cpus, verbose = TRUE)
         }, error = function(e) {
             message("Error in learnErrors: ", e\$message)
-            return(NULL) 
+            return(NULL)
         })
         saveRDS(err, out_rds)
         return(err)

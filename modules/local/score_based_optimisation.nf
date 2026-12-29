@@ -13,7 +13,7 @@ process SCORE_BASED_OPTIMISATION {
     val run_id
 
     output:
-    tuple stdout, path("report.txt"), emit: info          
+    tuple stdout, path("report.txt"), emit: info
 
     when:
     task.ext.when == null || task.ext.when
