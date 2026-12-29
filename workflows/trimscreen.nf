@@ -45,11 +45,8 @@ workflow TRIMSCREEN {
     
     best_run = TRIM_SCREENING.out.best_run
     
-    best_run
-    .ifEmpty { Channel.empty() }
-    | WRITE_AMPLISEQ_COMMAND
-
-//        WRITE_AMPLISEQ_COMMAND(best_run)
+    // Not run if no run is suggested, i.e. if the comparison is skipped
+    WRITE_AMPLISEQ_COMMAND ( best_run )
 
     emit:
     multiqc_report
