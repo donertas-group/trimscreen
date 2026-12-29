@@ -28,18 +28,9 @@ process SUMMARY_CLASSIFICATION {
 
     with open("${classification}", 'r') as fp:
         lines = len(fp.readlines())
-    if ("${params.classification_kraken2}" == 'false' and "${params.classification_bbduk}" == 'false') or ("${params.classification_kraken2}" == 'true' and "${params.classification_bbduk}" == 'false'):
-        classified_dict = {
-            "classified with kraken2": [str(lines)]
-        }
-    elif ("${params.classification_kraken2}" == 'false' and "${params.classification_bbduk}" == 'true'):
-        classified_dict = {
-            "classified with bbduk": [str(lines)]
-        }
-    elif ("${params.classification_kraken2}" == 'true' and "${params.classification_bbduk}" == 'true'):
-        classified_dict = {
-            "classified with kraken2 and bbduk": [str(lines)]
-        }
+    classified_dict = {
+        "classified with bbduk": [str(lines)]
+    }
     print(classified_dict)
     df = pd.DataFrame(classified_dict)
     index_name = "${meta.id}".replace("_R1","")

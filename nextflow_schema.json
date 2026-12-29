@@ -84,11 +84,7 @@
             "properties": {
                 "classification_bbduk": {
                     "type": "boolean",
-                    "description": "Signifies that bbduk is used in the classification process. Can be combined with the 'classification_kraken2' parameter to run both."
-                },
-                "classification_kraken2": {
-                    "type": "boolean",
-                    "description": "Signifies that kraken2 is used in the classification process. Can be combined with the 'classification_bbduk' parameter to run both. For kraken2 alone no parameter is needed."
+                    "description": "Signifies that bbduk is used in the classification process."
                 },
                 "validation_blastn": {
                     "type": "boolean",
@@ -134,31 +130,6 @@
                 }
             }
         },
-        "kraken2": {
-            "title": "kraken2",
-            "type": "object",
-            "description": "Parameters used by kraken2 to classify all reads provided. Fine-tuning of the isolation step can be done via the `cutoff_*` parameters.",
-            "default": "",
-            "properties": {
-                "kraken2confidence": {
-                    "type": "number",
-                    "default": 0.0,
-                    "description": "Confidence in the classification of a read as a certain taxon.",
-                    "help_text": "Refer to https://github.com/DerrickWood/kraken2/blob/master/docs/MANUAL.markdown#confidence-scoring for details."
-                },
-                "kraken2confidence_filtered": {
-                    "type": "number",
-                    "default": 0.0,
-                    "description": "Confidence in the classification of a read as a certain taxon. For the filtered reads."
-                },
-                "kraken2confidence_removed": {
-                    "type": "number",
-                    "default": 0.0,
-                    "description": "Confidence in the classification of a read as a certain taxon. For the removed reads."
-                }
-            },
-            "fa_icon": "fas fa-search-location"
-        },
         "blastn": {
             "title": "blastn",
             "type": "object",
@@ -186,34 +157,6 @@
                 }
             },
             "fa_icon": "fas fa-search-location"
-        },
-        "fastp_options": {
-            "title": "fastp options",
-            "type": "object",
-            "description": "Options to control the behavior of fastp",
-            "default": "",
-            "properties": {
-                "reads_minlength": {
-                    "type": "integer",
-                    "default": 0,
-                    "description": "fastp option defining the minimum readlength of a read"
-                },
-                "fastp_qualified_quality": {
-                    "type": "integer",
-                    "default": 0,
-                    "description": "fastp option to define the threshold of quality of an individual base"
-                },
-                "fastp_cut_mean_quality": {
-                    "type": "integer",
-                    "default": 1,
-                    "description": "fastp option to define the mean quality for trimming"
-                },
-                "fastp_eval_duplication": {
-                    "type": "boolean",
-                    "description": "fastp option if duplicates should be filtered or not before classification"
-                }
-            },
-            "fa_icon": "fas fa-cut"
         },
         "reference_genome_options": {
             "title": "Reference genome options",
@@ -770,13 +713,7 @@
             "$ref": "#/$defs/bbduk"
         },
         {
-            "$ref": "#/$defs/kraken2"
-        },
-        {
             "$ref": "#/$defs/blastn"
-        },
-        {
-            "$ref": "#/$defs/fastp_options"
         },
         {
             "$ref": "#/$defs/reference_genome_options"
