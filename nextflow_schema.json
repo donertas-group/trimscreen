@@ -270,12 +270,12 @@
             "description": "Parameters related to screening of different trimming lengths.",
             "properties": {
                 "trunclenf_range": {
-                    "type": "string",
+                    "type": ["string", "integer"],
                     "default": "190:5:300",
                     "description": ".",
                     "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"},
                 "trunclenr_range": {
-                    "type": "string",
+                    "type": ["string", "integer"],
                     "default": "190:5:300",
                     "description": ".",
                     "pattern": "^(\\d+:\\d+:\\d+|\\d+(,\\d+)*)$"},
@@ -1211,6 +1211,9 @@
         },
         {
             "$ref": "#/$defs/generate_samplesheet_options"
+        },
+        {
+            "$ref": "#/$defs/screening_parameter_input"
         },
         {
             "$ref": "#/$defs/sequencing_input"

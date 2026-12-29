@@ -52,13 +52,22 @@ nextflow run donertas-group/trimscreen \
     -profile docker \
     --input samplesheet.csv \
     --metadata metadata.csv \
-    --FW_primer GTGYCAGCMGCCGCGGTAA \
-    --RV_primer GGACTACNVGGGTWTCTAAT \
-    --marker_size_min 230 \
-    --outdir results
+    --outdir results \
+    -params-file params.yaml
 ```
 
-Replace the primers and `--marker_size_min` (the minimum expected marker size) with the values for your data. If the primers have already been removed from the reads, use `--skip_cutadapt` instead of the two primer parameters.
+with:
+
+```yaml title="params.yaml"
+FW_primer: 'GTGYCAGCMGCCGCGGTAA'
+RV_primer: 'GGACTACNVGGGTWTCTAAT'
+marker_size_min: 230
+```
+
+Replace the primers and `marker_size_min` (the minimum expected marker size) with the values for your data. If the primers have already been removed from the reads, use `skip_cutadapt: true` instead of the two primer parameters.
+
+> [!NOTE]
+> Set true/false and number options in the params file, not on the command line, as Nextflow 26 reads command-line values as text.
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
 
@@ -71,14 +80,12 @@ work                # Directory containing the nextflow working files
 # Other nextflow hidden files, eg. history of pipeline runs and old logs.
 ```
 
-If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
-
-Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <file>`.
+All pipeline settings, including the input and output paths, can be provided in a `yaml` or `json` file via `-params-file <file>`.
 
 > [!WARNING]
 > Do not use `-c <file>` to specify parameters as this will result in errors. Custom config files specified with `-c` must only be used for [tuning process resource specifications](https://nf-co.re/docs/usage/configuration#tuning-workflow-resources), other infrastructural tweaks (such as output directories), or module arguments (args).
 
-The above pipeline run specified with a params file in yaml format:
+The above pipeline run with all settings in the params file:
 
 ```bash
 nextflow run donertas-group/trimscreen -profile docker -params-file params.yaml
