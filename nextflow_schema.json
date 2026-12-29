@@ -94,10 +94,6 @@
                     "type": "boolean",
                     "description": "If a validation of the classified reads via blastn should be carried out."
                 },
-                "classification_kraken2_post_filtering": {
-                    "type": "boolean",
-                    "description": "If the filtered reads should be classified with kraken2."
-                },
                 "enable_filter": {
                     "type": "boolean",
                     "description": "If the filtering step should be carried out.",
@@ -144,25 +140,6 @@
             "description": "Parameters used by kraken2 to classify all reads provided. Fine-tuning of the isolation step can be done via the `cutoff_*` parameters.",
             "default": "",
             "properties": {
-                "kraken2db": {
-                    "type": "string",
-                    "default": "https://genome-idx.s3.amazonaws.com/kraken/k2_standard_08gb_20240904.tar.gz",
-                    "help_text": "For input how to use this parameter to fine-tune the step see the kraken2 section in the [usage documentation](https://nf-co.re/detaxizer/docs/usage#kraken2)",
-                    "description": "The database which is used in the classification step."
-                },
-                "save_output_fastqs": {
-                    "type": "boolean",
-                    "description": "Save unclassified reads and classified reads (those assigned to any taxon, not specifically assessed or filtered) to separate files.",
-                    "hidden": true
-                },
-                "save_output_fastqs_filtered": {
-                    "type": "boolean",
-                    "description": "Save unclassified reads and classified reads (those assigned to any taxon, not specifically assessed or filtered) to separate files. For the filtered reads."
-                },
-                "save_output_fastqs_removed": {
-                    "type": "boolean",
-                    "description": "Save unclassified reads and classified reads (those assigned to any taxon, not specifically assessed or filtered) to separate files. For the removed reads."
-                },
                 "kraken2confidence": {
                     "type": "number",
                     "default": 0.0,
@@ -178,33 +155,6 @@
                     "type": "number",
                     "default": 0.0,
                     "description": "Confidence in the classification of a read as a certain taxon. For the removed reads."
-                },
-                "cutoff_tax2filter": {
-                    "type": "integer",
-                    "default": 0,
-                    "description": "If a read has less k-mers assigned to the taxon/taxa to be assessed/to be filtered the read is ignored by the pipeline."
-                },
-                "cutoff_tax2keep": {
-                    "type": "number",
-                    "default": 0.0,
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Ratio per read of assigned to tax2filter k-mers to k-mers assigned to any other taxon (except unclassified).",
-                    "help_text": "If the ratio of the sum of k-mers mapped to the taxon/taxa to be assessed/to be filtered to (sum(to keep)+sum(to filter/assess)) is below this threshold the read is ignored by the pipeline. Can take values between 0.0 and 1.0."
-                },
-                "cutoff_unclassified": {
-                    "type": "number",
-                    "default": 0.0,
-                    "description": "Ratio per read of assigned to tax2filter k-mers to unclassified k-mers.",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "help_text": "If the ratio of the sum of k-mers mapped to the taxon/taxa to be assessed/to be filtered to (unclassified+sum(to filter/assess)) is below this threshold the read is ignored by the pipeline. Can take values between 0.0 and 1.0."
-                },
-                "tax2filter": {
-                    "type": "string",
-                    "default": "Homo sapiens",
-                    "description": "The taxon or taxonomic group to be assessed or filtered by the pipeline.",
-                    "help_text": "If a whole taxonomic group should be assessed/filtered use the highest taxonomic name in the hierarchy. E.g. if you want to assess for/filter out the whole taxonomic subtree from Mammalia onward provide this parameter with the string 'Mammalia'."
                 }
             },
             "fa_icon": "fas fa-search-location"
@@ -248,10 +198,6 @@
                     "default": 0,
                     "description": "fastp option defining the minimum readlength of a read"
                 },
-                "fastp_save_trimmed_fail": {
-                    "type": "boolean",
-                    "description": "fastp option defining if the reads which failed to be trimmed should be saved"
-                },
                 "fastp_qualified_quality": {
                     "type": "integer",
                     "default": 0,
@@ -265,10 +211,6 @@
                 "fastp_eval_duplication": {
                     "type": "boolean",
                     "description": "fastp option if duplicates should be filtered or not before classification"
-                },
-                "save_clipped_reads": {
-                    "type": "boolean",
-                    "description": "fastp option to define if the clipped reads should be saved"
                 }
             },
             "fa_icon": "fas fa-cut"
@@ -292,10 +234,6 @@
                     "fa_icon": "fas fa-ban",
                     "hidden": true,
                     "help_text": "Do not load `igenomes.config` when running the pipeline. You may choose this option if you observe clashes between custom parameters and those supplied in `igenomes.config`."
-                },
-                "saveReference": {
-                    "type": "boolean",
-                    "default": true
                 },
                 "igenomes_base": {
                     "type": "string",
