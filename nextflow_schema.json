@@ -39,9 +39,9 @@
                 },
                 "rerun_best_run": {
                     "type": "boolean",
-                    "default": true,
+                    "default": false,
                     "description": "If the suggested run should be re-run on all samples, including controls.",
-                    "help_text": "Results are written to `best_run/<run>_all_samples`. Ignored if `--skip_run_comparison` is set."
+                    "help_text": "By default, the run is only suggested. If true, results are written to `best_run/<run>_all_samples`. Ignored if `--skip_run_comparison` is set."
                 },
                 "FW_primer": {
                     "type": "string",

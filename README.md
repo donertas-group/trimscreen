@@ -92,7 +92,7 @@ Do not add the `test` profile when analysing your own data, as it changes parame
 # General
     `publish_all_runs`:         default = false
     `subset_samples`:           default  = null
-    `rerun_best_run`:           default = true. Re-runs the suggested run on all samples (including controls) and writes to `best_run/<run>_all_samples`
+    `rerun_best_run`:           default = false. If true, re-runs the suggested run on all samples (including controls) and writes to `best_run/<run>_all_samples`. If both this and `publish_all_runs` are false, the run is only suggested and no ASV tables or taxonomy are saved
         
 # Screening parameters
     `minimum_overlap`:           default = 20
@@ -125,15 +125,14 @@ To test that `trimscreen` is running correctly, run it with the built-in test da
 nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR>
 ```
 
-To save time, skip re-running the suggested run on all samples:
+To save time, this test does not include the quality-based run or the re-run of the suggested run on all samples. To test them as well:
 ```bash
-echo "rerun_best_run: false" > fast_test.yaml
-nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> -params-file fast_test.yaml
+printf "add_quality_based_trimming: true\nrerun_best_run: true\n" > full_test.yaml
+nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> -params-file full_test.yaml
 ```
-The quality-based run is not included by default. To test it as well, set `add_quality_based_trimming: true` in the parameter file.
 
 > [!NOTE]
-> Set true/false and number options in a parameter file (`-params-file`), not on the command line. Nextflow 26 reads command-line values as text, so options such as `--rerun_best_run false` or `--skip_cutadapt` are not understood correctly. Text options such as `--outdir` work on the command line.
+> Set true/false and number options in a parameter file (`-params-file`), not on the command line. Nextflow 26 reads command-line values as text, so options such as `--rerun_best_run true` or `--skip_cutadapt` are not understood correctly. Text options such as `--outdir` work on the command line.
 > `--help` does not work with Nextflow 26 yet; see the parameters described in this README instead.
 
 ## Test with your own input files

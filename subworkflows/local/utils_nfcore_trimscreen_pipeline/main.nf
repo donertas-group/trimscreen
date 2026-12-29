@@ -253,7 +253,8 @@ def validateInputParameters() {
         log.warn "--rerun_best_run is ignored because --skip_run_comparison is set: no run is suggested."
     }
     if (!params.rerun_best_run && !params.skip_run_comparison) {
-        log.info "--rerun_best_run is false: the suggested run is reported in compare_runs/report.txt, but not re-run on all samples."
+        log.info "The suggested run will be reported in compare_runs/report.txt, but not re-run on all samples. Set `rerun_best_run: true` in a params file to do so." +
+                 (params.publish_all_runs ? "" : " ASV tables and taxonomy of the screened runs are not saved, as `publish_all_runs` is false.")
     }
 
     //
