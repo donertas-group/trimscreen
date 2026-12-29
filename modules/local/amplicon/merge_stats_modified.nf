@@ -19,8 +19,7 @@ process MERGE_STATS {
 
 
     input:
-    tuple val(meta), path('file1.tsv')
-    tuple val(meta), path('file2.tsv')
+    tuple val(meta), path('file1.tsv'), path('file2.tsv')
 
     output:
     tuple val(meta), path("overall_summary.tsv") , emit: tsv

@@ -326,10 +326,8 @@ workflow PROCESS_AMPLICONS {
 
     
     // modified: process each run separately
-    DADA2_MERGE(
-        DADA2_STATS.out.stats.map { meta, stats -> tuple(meta, stats) }, 
-        DADA2_RMCHIMERA.out.rds.map { meta, rds -> tuple(meta, rds) }
-    )
+    // join by meta, so that each run gets its own statistics regardless of the order in which runs finish
+    DADA2_MERGE ( DADA2_STATS.out.stats.join( DADA2_RMCHIMERA.out.rds ) )
 
     ch_versions = ch_versions.mix(DADA2_MERGE.out.versions)
 
@@ -347,7 +345,7 @@ workflow PROCESS_AMPLICONS {
     if ( (params.min_len_asv || params.max_len_asv)){// && !params.multiregion ) {
         FILTER_LEN_ASV ( ch_dada2_fasta.combine(ch_dada2_asv.ifEmpty( [] ),by:0 )) // combine the two channels as they both contain meta now
         ch_versions = ch_versions.mix(FILTER_LEN_ASV.out.versions)
-        MERGE_STATS_FILTERLENASV ( ch_stats, FILTER_LEN_ASV.out.stats )
+        MERGE_STATS_FILTERLENASV ( ch_stats.join( FILTER_LEN_ASV.out.stats ) )
         ch_stats = MERGE_STATS_FILTERLENASV.out.tsv
         ch_dada2_fasta = FILTER_LEN_ASV.out.fasta
         ch_dada2_asv = FILTER_LEN_ASV.out.asv

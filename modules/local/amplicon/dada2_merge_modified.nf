@@ -20,8 +20,7 @@ process DADA2_MERGE {
 
 
     input:
-    tuple val(meta), path(files)
-    tuple val(meta), path(rds)
+    tuple val(meta), path(files), path(rds)
 
     output:
     tuple val(meta), path( "DADA2_stats.tsv.gz" ), emit: dada2stats
