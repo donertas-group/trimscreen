@@ -117,9 +117,14 @@ nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR>
 
 To save time, skip re-running the suggested run on all samples:
 ```bash
-nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> --rerun_best_run false
+echo "rerun_best_run: false" > fast_test.yaml
+nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> -params-file fast_test.yaml
 ```
-The quality-based run is not included by default. Add `--add_quality_based_trimming` to test it as well.
+The quality-based run is not included by default. To test it as well, set `add_quality_based_trimming: true` in the parameter file.
+
+> [!NOTE]
+> Set true/false and number options in a parameter file (`-params-file`), not on the command line. Nextflow 26 reads command-line values as text, so options such as `--rerun_best_run false` or `--skip_cutadapt` are not understood correctly. Text options such as `--outdir` work on the command line.
+> `--help` does not work with Nextflow 26 yet; see the parameters described in this README instead.
 
 ## Test with your own input files
 To practise preparing the input files, run a second test with data you download yourself:
