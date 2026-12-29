@@ -90,7 +90,7 @@ nextflow run trimscreen \
     --metadata <INPUT_DIR>/metadata.csv
 ```
 
-Do not add the `test` profile when analysing your own data, as it changes parameters and limits computing resources.
+Do not add the `test` or `test_full` profile when analysing your own data, as it changes parameters and limits computing resources.
 
 ## Trimscreen-specific parameters
 
@@ -140,8 +140,7 @@ nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR>
 To save time, this test does not include the quality-based run or the re-run of the suggested run on all samples. To test them as well:
 
 ```bash
-printf "add_quality_based_trimming: true\nrerun_best_run: true\n" > full_test.yaml
-nextflow run trimscreen -profile test,apptainer --outdir <OUTDIR> -params-file full_test.yaml
+nextflow run trimscreen -profile test_full,apptainer --outdir <OUTDIR>
 ```
 
 > [!NOTE]
