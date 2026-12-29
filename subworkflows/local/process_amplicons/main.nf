@@ -55,7 +55,6 @@ include { MULTIQC                           } from '../../../modules/nf-core/mul
 include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files'
 //include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files_modified'
 include { DADA2_ERR                                  } from '../../../modules/local/amplicon/dada2_err_modified'
-include { NOVASEQ_ERR                                } from '../../../modules/local/amplicon/novaseq_err'
 include { DADA2_DENOISING                            } from '../../../modules/local/amplicon/dada2_denoising'
 include { DADA2_RMCHIMERA                            } from '../../../modules/local/amplicon/dada2_rmchimera'
 include { DADA2_STATS                                } from '../../../modules/local/amplicon/dada2_stats_modified'
