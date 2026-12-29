@@ -4,59 +4,70 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+This page describes the input files and how to run the pipeline. See the [README](../README.md) for the trimscreen-specific parameters and a worked example.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
-
-```bash
---input '[path to samplesheet file]'
-```
-
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+The samplesheet is a comma-separated `.csv` file with one row per sample:
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sampleID,forwardReads,reverseReads
+S10A,/path/to/E10A_R1.fastq.gz,/path/to/E10A_R2.fastq.gz
+S10B,/path/to/E10B_R1.fastq.gz,/path/to/E10B_R2.fastq.gz
+C01,/path/to/control_R1.fastq.gz,/path/to/control_R2.fastq.gz
 ```
 
-### Full samplesheet
+| Column         | Description                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| `sampleID`     | Unique sample name. It must start with a letter and contain only letters, numbers and underscores.    |
+| `forwardReads` | Full path or URL to the forward reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`. |
+| `reverseReads` | Full path or URL to the reverse reads. The file must be gzipped and end with `.fastq.gz` or `.fq.gz`. |
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
+Only paired-end data is supported. If a sample was sequenced several times, merge its files before running the pipeline.
 
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
+## Metadata input
 
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
+The metadata sheet is a comma-separated `.csv` file. Its sample names must match those in the samplesheet:
+
+```csv title="metadata.csv"
+sampleID,condition,replicated,bio_sample
+S10A,sample,TRUE,S10
+S10B,sample,TRUE,S10
+C01,control,FALSE,C01
 ```
 
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+| Column       | Description                                                     |
+| ------------ | --------------------------------------------------------------- |
+| `sampleID`   | Sample name, as in the samplesheet.                             |
+| `condition`  | `sample` or `control`. Controls are not used for the screening. |
+| `replicated` | `TRUE` if the sample has replicates, otherwise `FALSE`.         |
+| `bio_sample` | Name of the biological sample. Replicates share the same name.  |
 
 ## Running the pipeline
 
-The typical command for running the pipeline is as follows:
+A typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run donertas-group/trimscreen --input ./samplesheet.csv --outdir ./results --genome GRCh37 -profile docker
+nextflow run donertas-group/trimscreen \
+    -profile docker \
+    --input samplesheet.csv \
+    --metadata metadata.csv \
+    --outdir results \
+    -params-file params.yaml
 ```
+
+with:
+
+```yaml title="params.yaml"
+FW_primer: "GTGYCAGCMGCCGCGGTAA"
+RV_primer: "GGACTACNVGGGTWTCTAAT"
+marker_size_min: 230
+```
+
+Replace the primers and `marker_size_min` (the minimum expected marker size) with the values for your data. If the primers have already been removed from the reads, use `skip_cutadapt: true` instead of the two primer parameters.
+
+> [!NOTE]
+> Set true/false and number options in the params file, not on the command line, as Nextflow 26 reads command-line values as text.
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
 
@@ -69,14 +80,12 @@ work                # Directory containing the nextflow working files
 # Other nextflow hidden files, eg. history of pipeline runs and old logs.
 ```
 
-If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
-
-Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <file>`.
+All pipeline settings, including the input and output paths, can be provided in a `yaml` or `json` file via `-params-file <file>`.
 
 > [!WARNING]
 > Do not use `-c <file>` to specify parameters as this will result in errors. Custom config files specified with `-c` must only be used for [tuning process resource specifications](https://nf-co.re/docs/usage/configuration#tuning-workflow-resources), other infrastructural tweaks (such as output directories), or module arguments (args).
 
-The above pipeline run specified with a params file in yaml format:
+The above pipeline run with all settings in the params file:
 
 ```bash
 nextflow run donertas-group/trimscreen -profile docker -params-file params.yaml
@@ -85,10 +94,12 @@ nextflow run donertas-group/trimscreen -profile docker -params-file params.yaml
 with:
 
 ```yaml title="params.yaml"
-input: './samplesheet.csv'
-outdir: './results/'
-genome: 'GRCh37'
-<...>
+input: "./samplesheet.csv"
+metadata: "./metadata.csv"
+outdir: "./results/"
+FW_primer: "GTGYCAGCMGCCGCGGTAA"
+RV_primer: "GGACTACNVGGGTWTCTAAT"
+marker_size_min: 230
 ```
 
 You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
@@ -137,7 +148,8 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 
 - `test`
   - A profile with a complete configuration for automated testing
-  - Includes links to test data so needs no other parameters
+  - Includes links to test data so needs no other parameters except `--outdir`
+  - Do not use it when analysing your own data, as it changes parameters and limits computing resources
 - `docker`
   - A generic configuration profile to be used with [Docker](https://docker.com/)
 - `singularity`
@@ -159,6 +171,8 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 
 Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. For input to be considered the same, not only the names must be identical but the files' contents as well. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
 
+The pipeline deletes its `work` directory after a successful run, so `-resume` is only useful after a run that failed or was stopped.
+
 You can also supply a run name to resume a specific run: `-resume [run-name]`. Use the `nextflow log` command to show previous run names.
 
 ### `-c`
@@ -169,7 +183,7 @@ Specify the path to a specific config file (this is a core Nextflow command). Se
 
 ### Resource requests
 
-Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. For most of the pipeline steps, if the job exits with any of the error codes specified [here](https://github.com/nf-core/rnaseq/blob/4c27ef5610c87db00c3c5a3eed10b1d161abf575/conf/base.config#L18) it will automatically be resubmitted with higher resources request (2 x original, then 3 x original). If it still fails after the third attempt then the pipeline execution is stopped.
+Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. If a job exits with an error code that suggests it ran out of resources (104 or 130 to 145), it is resubmitted with higher resource requests. The number of retries is set in [`conf/base.config`](../conf/base.config).
 
 To change the resource requests, please see the [max resources](https://nf-co.re/docs/usage/configuration#max-resources) and [tuning workflow resources](https://nf-co.re/docs/usage/configuration#tuning-workflow-resources) section of the nf-core website.
 

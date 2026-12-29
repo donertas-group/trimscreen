@@ -4,8 +4,8 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { samplesheetToList                                         } from 'plugin/nf-schema'
-include { DETAXIZER_SIMPLIFIED                                      } from '../subworkflows/local/detaxizer_simplified/main.nf'
-include { AMPLISEQ_SCREENING                                        } from '../subworkflows/local/ampliseq_screening/main.nf'
+include { HOST_REMOVAL                                      } from '../subworkflows/local/host_removal/main.nf'
+include { TRIM_SCREENING                                        } from '../subworkflows/local/trim_screening/main.nf'
 include { WRITE_AMPLISEQ_COMMAND                                    } from '../modules/local/write_ampliseq_command'
 
 /*
@@ -22,8 +22,8 @@ workflow TRIMSCREEN {
     main:
     if (params.enable_filter) {
 
-        DETAXIZER_SIMPLIFIED(ch_samplesheet)
-        new_samplesheet = DETAXIZER_SIMPLIFIED.out.new_samplesheet
+        HOST_REMOVAL(ch_samplesheet)
+        new_samplesheet = HOST_REMOVAL.out.new_samplesheet
 
         ch_new_samplesheet = new_samplesheet.map { sheet ->
             def listified = samplesheetToList(sheet, "${projectDir}/assets/schema_input.json")
@@ -34,22 +34,19 @@ workflow TRIMSCREEN {
             }
         }.flatten().collate(3)
 
-        AMPLISEQ_SCREENING (ch_new_samplesheet)
-        multiqc_report = AMPLISEQ_SCREENING.out.multiqc_report
+        TRIM_SCREENING (ch_new_samplesheet)
+        multiqc_report = TRIM_SCREENING.out.multiqc_report
 
     } else {
 
-        AMPLISEQ_SCREENING (ch_samplesheet)
-        multiqc_report = AMPLISEQ_SCREENING.out.multiqc_report
+        TRIM_SCREENING (ch_samplesheet)
+        multiqc_report = TRIM_SCREENING.out.multiqc_report
     }
-    
-    best_run = AMPLISEQ_SCREENING.out.best_run
-    
-    best_run
-    .ifEmpty { Channel.empty() }
-    | WRITE_AMPLISEQ_COMMAND
 
-//        WRITE_AMPLISEQ_COMMAND(best_run)
+    best_run = TRIM_SCREENING.out.best_run
+
+    // Not run if no run is suggested, i.e. if the comparison is skipped
+    WRITE_AMPLISEQ_COMMAND ( best_run )
 
     emit:
     multiqc_report

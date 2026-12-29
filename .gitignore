@@ -1,12 +1,11 @@
-.gitignore
 .nextflow*
 work/
 data/
-*obsolete*
-*unused*
 results/
 .DS_Store
 testing/
 testing*
 *.pyc
 null/
+*obsolete*
+*unused*

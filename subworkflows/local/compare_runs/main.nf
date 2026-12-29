@@ -10,11 +10,11 @@ include { SCORE_BASED_OPTIMISATION                                   } from '../
 
 workflow COMPARE_RUNS {
     take:
-    runs_summary 
+    runs_summary
     runs_asv_table
     runs_asv_tax
     run_qtrim
- 
+
     main:
     ch_run_data = runs_summary
         .combine(runs_asv_table, by:0)
@@ -25,7 +25,7 @@ workflow COMPARE_RUNS {
         .map { meta, file -> meta.run }
         .first()
 
-    /*def qualitybased_run_string = params.add_quality_based_trimming ? 
+    /*def qualitybased_run_string = params.add_quality_based_trimming ?
         runs_summary
             .filter { meta, file -> meta.run_type == 'quality_based' }
             .map { meta, file -> meta.run }
@@ -40,23 +40,23 @@ workflow COMPARE_RUNS {
     }
 
     SUMMARISE_RUN (ch_run_data, ch_metadata)
-    
+
     ch_run_table = SUMMARISE_RUN.out.csv
-    
+
     MERGE_SAMPLERUN_SUMMARIES (
-        ch_run_table.map { meta, samplerun_csv, run_csv -> samplerun_csv }.collect(), 
-        'samplerun_summaries' 
-    ) 
+        ch_run_table.map { meta, samplerun_csv, run_csv -> samplerun_csv }.collect(),
+        'samplerun_summaries'
+    )
 
     MERGE_RUN_SUMMARIES (
-        ch_run_table.map { meta, samplerun_csv, run_csv -> run_csv }.collect(), 
-        'run_summaries' 
-    ) 
+        ch_run_table.map { meta, samplerun_csv, run_csv -> run_csv }.collect(),
+        'run_summaries'
+    )
 
     full_table = MERGE_SAMPLERUN_SUMMARIES.out.csv
 
 
-    //  
+    //
     // If run comparision is to be based on rarefied runs, filter by reads retention first and then rarefy
     //
     if (params.compare_rarefied_runs) {
@@ -75,7 +75,7 @@ workflow COMPARE_RUNS {
             .map { runs_list ->
                 def count = runs_list.size()
                 def run_ids = runs_list.collect { id, depth -> id }
-                
+
                 if (count == 0) {
                     error "No run is left after filtering, use `--trunclenf_range`, `--trunclenr_range` or decrease `--screen_interval` to screen more runs"
                 } else if (count == 1) {
@@ -85,7 +85,7 @@ workflow COMPARE_RUNS {
                 } else {
                     log.info "${count} runs left after filtering"
                 }
-                
+
                 return runs_list
             }
             .flatMap { v -> v }
@@ -107,31 +107,31 @@ workflow COMPARE_RUNS {
             .join ( ch_runs_filtered_valid )
             .map { run, meta, asv, depth -> [meta, asv, depth]}
 
-       
+
         RAREFY_RUNS(ch_runs_to_rarefy)
-     
+
         asv_table_rarefied = RAREFY_RUNS.out.tsv
 
         ch_rarefied_run_data = runs_summary
             .combine(asv_table_rarefied, by:0)
             .combine(runs_asv_tax, by:0)
 
-        SUMMARISE_RAREFIED_RUN( ch_rarefied_run_data, ch_metadata ) 
+        SUMMARISE_RAREFIED_RUN( ch_rarefied_run_data, ch_metadata )
         ch_rarefied_run_table = SUMMARISE_RAREFIED_RUN.out.csv
 
 
         MERGE_RAREFIED_SAMPLERUN_SUMMARIES(
-            ch_rarefied_run_table.map { meta, samplerun_csv, run_csv -> samplerun_csv }.collect(), 
+            ch_rarefied_run_table.map { meta, samplerun_csv, run_csv -> samplerun_csv }.collect(),
             'samplerun_summaries.filtered.rarefied')
 
         MERGE_RAREFIED_RUN_SUMMARIES(
-            ch_rarefied_run_table.map { meta, samplerun_csv, run_csv -> run_csv }.collect(), 
+            ch_rarefied_run_table.map { meta, samplerun_csv, run_csv -> run_csv }.collect(),
             'run_summaries.filtered.rarefied')
 
         rarefied_table = MERGE_RAREFIED_SAMPLERUN_SUMMARIES.out.csv
 
         SCORE_BASED_OPTIMISATION (rarefied_table, ch_metadata, run_qtrim_string)
-   
+
     } else {
 
         SCORE_BASED_OPTIMISATION (full_table, ch_metadata, run_qtrim_string)

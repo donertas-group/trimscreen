@@ -32,7 +32,7 @@ def parse_args():
     # Required arguments (for mandatory algorithm)
     parser.add_argument("--marker_size_min", type=int, required=True,
                         help="Minimum marker size.")
-    parser.add_argument("--minimum_overlap", type=int, 
+    parser.add_argument("--minimum_overlap", type=int,
                         help="Minimum required overlap.")
     parser.add_argument("--screen_interval", type=int, required=True,
                         help="Difference between two consecutive values of a trimming parameter.")
@@ -45,13 +45,18 @@ def parse_args():
     parser.add_argument("--outdir", "-o", type=str, required=True,
                         help="Output directory.")
 
-    # Optional arguments 
+    # Optional arguments
     parser.add_argument("--trunclenf_range", "-f", type=str,
                         help="Format: 'min:interval:max', 'value1,value2', or 'value'.")
     parser.add_argument("--trunclenr_range", "-r", type=str,
                         help="Format: 'min:interval:max', 'value1,value2', or 'value'.")
     parser.add_argument("--skip_trim_screening", action="store_true",
-                    help="Skip screening: write a single 'no_trimming' run (trunclenf=0, trunclenr=0).")
+                    help="Skip screening: write a single run with --trunclenf and --trunclenr, "
+                         "or a 'no_trimming' run (trunclenf=0, trunclenr=0) if they are not given or both 0.")
+    parser.add_argument("--trunclenf", type=int, default=0,
+                        help="Forward trimming length, only used with --skip_trim_screening. 0 for no trimming.")
+    parser.add_argument("--trunclenr", type=int, default=0,
+                        help="Reverse trimming length, only used with --skip_trim_screening. 0 for no trimming.")
 
     return parser.parse_args()
 
@@ -86,19 +91,36 @@ def run_mandatory_algorithm(args):
     f_len = args.FW_primer_len
     r_len = args.RV_primer_len
 
-    f_values = [x for x in (np.arange(min_val, max_val + 1, interval) - f_len) if x > 0]
-    r_values = [x for x in (np.arange(min_val, max_val + 1, interval) - r_len) if x > 0]
+    f_values = [x for x in (np.arange(min_val, max_val + 1, interval) - f_len) if x >= min_val]
+    r_values = [x for x in (np.arange(min_val, max_val + 1, interval) - r_len) if x >= min_val]
 
     valid_combinations = [
         (f, r) for f, r in itertools.product(f_values, r_values)
         if f + r >= total_min
     ]
 
+    if not valid_combinations:
+        sys.exit(
+            f"ERROR: No trimming lengths to screen. With a read length of {max_val}, forward and reverse reads "
+            f"cannot reach the {total_min} bases needed to overlap (marker_size_min + minimum_overlap + 10). "
+            "Check --marker_size_min, or decrease --minimum_overlap or --screen_interval."
+        )
+
     run_data = [{"run": f"run_{f:03d}{r:03d}", "trunclenf": f, "trunclenr": r, "run_type": "screened"} for f, r in valid_combinations]
 
     os.makedirs(args.outdir, exist_ok=True)
     output_path = os.path.join(args.outdir, "summary_params_settings.csv")
     pd.DataFrame(run_data).to_csv(output_path, index=False)
+
+def run_fixed_lengths(trunclenf, trunclenr, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    output_path = os.path.join(outdir, "summary_params_settings.csv")
+    pd.DataFrame([{
+        "run": f"run_{trunclenf:03d}{trunclenr:03d}",
+        "trunclenf": trunclenf,
+        "trunclenr": trunclenr,
+        "run_type": "fixed",
+    }]).to_csv(output_path, index=False)
 
 def run_no_trimming(outdir):
     os.makedirs(outdir, exist_ok=True)
@@ -114,7 +136,9 @@ def run_no_trimming(outdir):
 def main():
     args = parse_args()
 
-    if args.skip_trim_screening:
+    if args.skip_trim_screening and (args.trunclenf or args.trunclenr):
+        run_fixed_lengths(args.trunclenf, args.trunclenr, args.outdir)
+    elif args.skip_trim_screening:
         run_no_trimming(args.outdir)
     elif args.trunclenf_range and args.trunclenr_range:
         run_optional_algorithm(args.trunclenf_range, args.trunclenr_range, args.outdir)
