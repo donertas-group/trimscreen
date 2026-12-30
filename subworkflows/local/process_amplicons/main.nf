@@ -10,14 +10,11 @@
 
 include { FASTQC                            } from '../../../modules/nf-core/fastqc/main'
 include { MULTIQC                           } from '../../../modules/nf-core/multiqc/main'
-//include { VSEARCH_CLUSTER                   } from '../../../modules/nf-core/vsearch/cluster/main'
-//include { FASTA_NEWICK_EPANG_GAPPA          } from '../../../subworkflows/nf-core/fasta_newick_epang_gappa/main'
 
 //
 // MODULE: Installed directly from nf-core/modules
 //
 include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files'
-//include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files_modified'
 include { DADA2_ERR                                  } from '../../../modules/local/amplicon/dada2_err_modified'
 include { DADA2_DENOISING                            } from '../../../modules/local/amplicon/dada2_denoising'
 include { DADA2_RMCHIMERA                            } from '../../../modules/local/amplicon/dada2_rmchimera'
@@ -55,7 +52,6 @@ include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampl
 //
 // FUNCTIONS
 //
-//include { samplesheetToList      } from '../../plugin/nf-schema'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -74,8 +70,6 @@ workflow PROCESS_AMPLICONS {
     ch_samplesheet
     ch_params
     is_rerun // boolean: true when re-running the suggested run on all samples
-    //trunclenf
-    //trunclenr
 
     main:
     //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
@@ -89,10 +83,9 @@ workflow PROCESS_AMPLICONS {
     // Set non-params Variables
     single_end = false
 
-    if ( params.add_quality_based_trimming && !single_end && !is_rerun){// && !params.input_fasta ) {
-        //find_truncation_values = true
+    if ( params.add_quality_based_trimming && !single_end && !is_rerun) {
         log.warn "`add_quality_based_trimming` is set to true. A run will be included where reads are truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
-    } //else { find_truncation_values = false }
+    }
 
     //use custom taxlevels from --dada_assign_taxlevels or database specific taxlevels if specified in conf/ref_databases.config
     if ( params.dada_ref_taxonomy ) {
@@ -108,7 +101,6 @@ workflow PROCESS_AMPLICONS {
     //
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
-    //ch_input_fasta = Channel.empty()
 
 
     ch_input_reads = ch_samplesheet
@@ -117,15 +109,6 @@ workflow PROCESS_AMPLICONS {
             return [meta, [readfw, readrv]]
         }
 
-    // long_read option in detaxizer is disabled from here
-/*
-        def reads = single_end ? readfw : [readfw,readrv]
-        if ( !meta.single_end && !readrv ) { error("Entry `reverseReads` is missing in $params.input for $meta.sample, either correct the samplesheet or use `--single_end`, `--pacbio`, or `--iontorrent`") } // make sure that reverse reads are present when single_end isn't specified
-        if ( !meta.single_end && ( readfw.getSimpleName() == meta.sample || readrv.getSimpleName() == meta.sample ) ) { error("Entry `sampleID` cannot be identical to simple name of `forwardReads` or `reverseReads`, please change `sampleID` in $params.input for sample $meta.sample") } // sample name and any file name without extensions aren't identical, because rename_raw_data_files.nf would forward 3 files (2 renamed +1 input) instead of 2 in that case
-        if ( meta.single_end && ( readfw.getSimpleName() == meta.sample+"_1" || readfw.getSimpleName() == meta.sample+"_2" ) ) { error("Entry `sampleID`+ `_1` or `_2` cannot be identical to simple name of `forwardReads`, please change `sampleID` in $params.input for sample $meta.sample") } // sample name and file name without extensions aren't identical, because rename_raw_data_files.nf would forward 2 files (1 renamed +1 input) instead of 1 in that case
-
-        return [meta, reads] }
-*/
     //
     // Add primer info to sequencing files
     //
@@ -135,7 +118,6 @@ workflow PROCESS_AMPLICONS {
             def meta = info +
                 [region: null, region_length: null] +
                 [fw_primer: params.FW_primer, rv_primer: params.RV_primer] +
-                //[id: info.id] +
                 [fw_primer_revcomp: params.FW_primer ? makeComplement(params.FW_primer.reverse()) : null] +
                 [rv_primer_revcomp: params.RV_primer ? makeComplement(params.RV_primer.reverse()) : null]
             return [ meta, reads ] }
@@ -186,7 +168,7 @@ workflow PROCESS_AMPLICONS {
     //
     if (!params.skip_cutadapt) {
         CUTADAPT_WORKFLOW (
-            RENAME_RAW_DATA_FILES.out.fastq,//ch_renamed_w_params,
+            RENAME_RAW_DATA_FILES.out.fastq,
             false, //replacing params.illumina_pe_its,
             false //replacing params.double_primer
         ).reads.set { ch_trimmed_reads }
@@ -194,7 +176,7 @@ workflow PROCESS_AMPLICONS {
         ch_multiqc_files = ch_multiqc_files.mix(CUTADAPT_WORKFLOW.out.logs.collect{it[1]})
         ch_versions = ch_versions.mix(CUTADAPT_WORKFLOW.out.versions)
     } else {
-        ch_trimmed_reads = RENAME_RAW_DATA_FILES.out.fastq//ch_renamed_w_params
+        ch_trimmed_reads = RENAME_RAW_DATA_FILES.out.fastq
     }
 
     // Add truncation values as params for later screening
@@ -213,8 +195,6 @@ workflow PROCESS_AMPLICONS {
         ch_trimmed_w_meta,
         false, // replacing single_end
         false // replacing find_truncation_values
-        //trunclenr
-        //trunclenr
     ).reads.set { ch_filt_reads }
     ch_filt_logs = DADA2_PREPROCESSING.out.logs
 
@@ -232,8 +212,6 @@ workflow PROCESS_AMPLICONS {
             ch_trimmed_w_qparams,
             false, // replacing single_end
             params.add_quality_based_trimming, // replacing find_truncation_values
-            //trunclenr
-            //trunclenr
         ).reads.set { ch_filt_reads_q }
 
         // Leave the quality-based run out if a screened run has the same lengths, as both would give the same results
@@ -285,7 +263,6 @@ workflow PROCESS_AMPLICONS {
     DADA2_DENOISING ( ch_derep_errormodel )
 
 
-
     ch_versions = ch_versions.mix(DADA2_DENOISING.out.versions)
 
     DADA2_DENOISING.out.seqtab
@@ -306,8 +283,6 @@ workflow PROCESS_AMPLICONS {
             log.warn "$samples yield(s) empty output files and will be ignored. \n"
         }
 
-
-    //   DADA2_RMCHIMERA ( DADA2_DENOISING.out.seqtab )
 
     //group by sequencing run & group by meta
     DADA2_RMCHIMERA ( ch_denoised_seqtab.passed )
@@ -332,14 +307,14 @@ workflow PROCESS_AMPLICONS {
     ch_stats = DADA2_MERGE.out.dada2stats
 
     ch_dada2_fasta = DADA2_MERGE.out.fasta
-    ch_dada2_asv = DADA2_MERGE.out.asv//.map { meta, asv -> tuple(meta, asv) }
+    ch_dada2_asv = DADA2_MERGE.out.asv
 
     ch_unfiltered_fasta = ch_dada2_fasta
 
     //
     // Modules : amplicon length filtering
     //
-    if ( (params.min_len_asv || params.max_len_asv)){// && !params.multiregion ) {
+    if ( (params.min_len_asv || params.max_len_asv)) {
         FILTER_LEN_ASV ( ch_dada2_fasta.combine(ch_dada2_asv.ifEmpty( [] ),by:0 )) // combine the two channels as they both contain meta now
         ch_versions = ch_versions.mix(FILTER_LEN_ASV.out.versions)
         MERGE_STATS_FILTERLENASV ( ch_stats.join( FILTER_LEN_ASV.out.stats ) )
@@ -347,12 +322,6 @@ workflow PROCESS_AMPLICONS {
         ch_dada2_fasta = FILTER_LEN_ASV.out.fasta
         ch_dada2_asv = FILTER_LEN_ASV.out.asv
         // Make sure that not all sequences were removed. Modified: report by run
-        //ch_dada2_fasta.subscribe { if (it.countLines() == 0) error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs, please adjust settings.") }
-        /* ch_dada2_fasta.subscribe {
-            meta, file ->
-            if (file.countLines() == 0)
-                error("ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs for ${meta.run}, please adjust settings.")
-        }*/
 
         ch_dada2_fasta = ch_dada2_fasta.filter { meta, file ->
             if (file.countLines() == 0) {
@@ -365,8 +334,6 @@ workflow PROCESS_AMPLICONS {
 
     ch_full_fasta = ch_dada2_fasta
     ch_fasta = ch_dada2_fasta
-
-
 
 
     //
@@ -391,15 +358,12 @@ workflow PROCESS_AMPLICONS {
     ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)
 
 
-
     ch_kraken2_tax = Channel.empty()
     ch_sintax_tax = Channel.empty()
     ch_pplace_tax = Channel.empty()
     ch_qiime2_tax = Channel.empty()
 
     run_qiime2=false //temporary
-
-
 
 
     //
@@ -554,7 +518,7 @@ workflow PROCESS_AMPLICONS {
     runs_asv_tax   =  DADA2_TAXONOMY_WF.out.tax
     runs_asv_fasta =  ch_fasta
     run_qtrim  = ch_filt_reads_q
-    multiqc_report =  ch_multiqc_report_list      // MULTIQC.out.report.toList() // channel: /path/to/multiqc_report.html
+    multiqc_report =  ch_multiqc_report_list      // channel: /path/to/multiqc_report.html
     versions       =  ch_versions                 // channel: [ path(versions.yml) ]
 }
 

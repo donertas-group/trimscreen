@@ -61,27 +61,6 @@ workflow HOST_REMOVAL {
 
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
-    /*
-    ch_short = ch_samplesheet.branch {
-        shortReads: it[1]
-        }.shortReads.map{
-        meta, short_reads_fastq_1, short_reads_fastq_2, long_reads_fastq_1 ->
-            if (short_reads_fastq_2){
-                return [meta + [ single_end: false, long_reads: false , amount_of_files: 2 ], [ short_reads_fastq_1, short_reads_fastq_2 ] ]
-            } else {
-                return [meta + [ id: "${meta.id}_R1", single_end: true, long_reads: false, amount_of_files: 1 ], short_reads_fastq_1 ]
-            }
-    }
-
-    ch_long = ch_samplesheet.branch {
-        longReads: it[3]
-    }.longReads.map {
-        meta, short_reads_fastq_1, short_reads_fastq_2, long_reads_fastq_1 ->
-            return [meta + [ id: "${meta.id}_longReads", single_end: true, long_reads: true, amount_of_files: 1 ], long_reads_fastq_1 ]
-    }
-
-    ch_short_long = ch_short.mix(ch_long)
-*/
     ch_reads = ch_samplesheet
         .map { meta, short_reads_fastq_1, short_reads_fastq_2 ->
                 [meta + [ single_end: false, long_reads: false , amount_of_files: 2 ], [ short_reads_fastq_1, short_reads_fastq_2 ] ]
@@ -90,7 +69,6 @@ workflow HOST_REMOVAL {
     //
     // MODULE: Rename Fastq headers
     //
-    //RENAME_FASTQ_HEADERS_PRE(ch_short_long)
     RENAME_FASTQ_HEADERS_PRE(ch_reads)
 
     //

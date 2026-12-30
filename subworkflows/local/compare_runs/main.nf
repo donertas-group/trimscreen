@@ -25,14 +25,6 @@ workflow COMPARE_RUNS {
         .map { meta, file -> meta.run }
         .first()
 
-    /*def qualitybased_run_string = params.add_quality_based_trimming ?
-        runs_summary
-            .filter { meta, file -> meta.run_type == 'quality_based' }
-            .map { meta, file -> meta.run }
-            .first()
-            .ifEmpty('') :
-        Channel.value('')
-*/
     if (params.metadata) {
         ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
     } else {

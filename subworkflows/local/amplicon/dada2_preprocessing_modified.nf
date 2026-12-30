@@ -12,8 +12,6 @@ workflow DADA2_PREPROCESSING {
     ch_trimmed_reads
     single_end
     find_truncation_values
-    //trunclenf
-    //trunclenr
 
     main:
     ch_versions_dada2_preprocessing = Channel.empty()
@@ -42,7 +40,6 @@ workflow DADA2_PREPROCESSING {
     }
 
     ch_DADA2_QUALITY1_SVG = Channel.empty()
-    //if ( false ){//!params.skip_dada_quality ) {
     if ( find_truncation_values ) {
         DADA2_QUALITY1 ( ch_all_trimmed_reads.dump(tag: 'into_dada2_quality') )
         ch_versions_dada2_preprocessing = ch_versions_dada2_preprocessing.mix(DADA2_QUALITY1.out.versions)
@@ -84,10 +81,6 @@ workflow DADA2_PREPROCESSING {
         ch_trimmed_reads
             .map{ meta, reads -> [meta, reads, ['FW', meta.trunclenf], ['RV', meta.trunclenr]]}
             .set {ch_trimmed_reads_w_params}
-
-        /*Channel.fromList( [['FW', trunclenf], ['RV', trunclenr]] )
-            .toSortedList()
-            .set { ch_trunc }*/
     }
 
     //filter reads
@@ -97,21 +90,12 @@ workflow DADA2_PREPROCESSING {
     //Filter empty files
     DADA2_FILTNTRIM.out.reads_logs_args
         .branch {
-/*            failed: it[0].single_end ?
-                        it[1].countFastq() < params.min_read_counts :
-                        it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
-            success: it[0].single_end ?
-                        it[1].countFastq() >= params.min_read_counts :
-                        it[1][0].countFastq() >= params.min_read_counts && it[1][1].countFastq() >= params.min_read_counts
-*/
-/* changed to paired_end only*/
+            // paired-end only
             failed: it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
             success: it[1][0].countFastq() >= params.min_read_counts && it[1][1].countFastq() >= params.min_read_counts
             passed: true
         }
         .set { ch_dada2_filtntrim_results }
-
-    //ch_dada2_filtntrim_results.passed.set { ch_dada2_filtntrim_results_passed }
 
     ch_dada2_filtntrim_results.failed
         .map { meta, reads, logs, args -> [ meta.id ] }
@@ -125,16 +109,6 @@ workflow DADA2_PREPROCESSING {
             }
         }
 
-/*    ch_dada2_filtntrim_results.success
-        .map { [ it[0].run, it ] }         // -> [run, [meta, reads, logs, args]]
-        .groupTuple()
-        .map { run, group -> [group.size(), group] }
-        .groupTuple()
-        .max { it[0] }
-        .flatMap {it[1]}
-        .flatMap {it}
-        .set { ch_dada2_filtntrim_results_passed }
-*/
     ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.success
 
     // Break apart the reads and logs so that only the samples

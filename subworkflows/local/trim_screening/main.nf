@@ -11,7 +11,6 @@ workflow TRIM_SCREENING {
     main:
     // Input
     if (params.metadata) {
-        //ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
         ch_metadata = Channel
             .fromPath(params.metadata, checkIfExists: true)
             .splitCsv(header: true)
@@ -30,8 +29,6 @@ workflow TRIM_SCREENING {
         ch_metadata_samples = Channel.empty()
     }
 
-
-    //def skip_comparison = params.skip_run_comparison || params.skip_trim_screening
 
     // generate sets of parameters based on input ranges
     FW_primer_len = (params.FW_primer && !params.skip_cutadapt) ? params.FW_primer.size() : 0
@@ -107,22 +104,18 @@ workflow TRIM_SCREENING {
     }
 
     // Subset samples
-    ch_is_best_run = quality_only ? Channel.of("quality_based") : ch_params
+    ch_run_type = quality_only ? Channel.of("quality_based") : ch_params
         .map { run, trunclenf, trunclenr, run_type -> run_type }
         .unique()
 
     subset_samples = params.subset_samples ?: false
 
     ch_samplesheet_subset = ch_samplesheet_samples.collect()
-        .combine (ch_is_best_run)
+        .combine (ch_run_type)
         .map { tuple ->
             def run_type = tuple[-1]
             def all_items = tuple[0..-2].collate(2)
 
-            // DEBUG: Check the structure
-            //log.info "DEBUG: all_items size = ${all_items.size()}"
-            //log.info "DEBUG: first item = ${all_items[0]}"
-            //log.info "DEBUG: first item class = ${all_items[0].getClass()}"
 
             if (subset_samples && run_type == "screened" ) {
                 // Sort by sample ID first, so that the seeded shuffle does not depend on input order
@@ -230,17 +223,8 @@ workflow TRIM_SCREENING {
     }
 
 
-
     emit:
-    best_run         = ch_best_run
     multiqc_report   = PROCESS_AMPLICONS.out.multiqc_report
     versions         = PROCESS_AMPLICONS.out.versions
-    /*
-    runs_summary     = PROCESS_AMPLICONS.out.runs_summary
-    runs_asv_table   = PROCESS_AMPLICONS.out.runs_asv_table
-    runs_asv_tax     = PROCESS_AMPLICONS.out.runs_asv_tax
-    best_asv_fasta   = ch_best_fasta
-    comparison_results = params.skip_run_comparison ? Channel.empty() : COMPARE_RUNS.out
-    */
 }
 
