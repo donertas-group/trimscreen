@@ -162,6 +162,11 @@ def validateInputParameters() {
         }
     }
 
+    // The reference database is cut with the primers, also if the reads have no primers any more
+    if (params.cut_dada_ref_taxonomy && (!params.FW_primer || !params.RV_primer)) {
+        errors << "--cut_dada_ref_taxonomy needs --FW_primer and --RV_primer to cut the reference sequences to the amplicon."
+    }
+
     //
     // Truncation lengths and trim screening
     //
