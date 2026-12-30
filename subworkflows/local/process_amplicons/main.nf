@@ -41,7 +41,7 @@ include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/ampl
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
-include { methodsDescriptionText } from '../../../subworkflows/local/amplicon/utils_amplicon'
+include { methodsDescriptionText } from '../../../subworkflows/local/utils_nfcore_trimscreen_pipeline'
 include { makeComplement         } from '../../../subworkflows/local/amplicon/utils_amplicon'
 
 
