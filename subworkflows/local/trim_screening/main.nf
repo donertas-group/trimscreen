@@ -185,11 +185,12 @@ workflow TRIM_SCREENING {
             ch_runs_summary,
             ch_runs_asv_table,
             ch_runs_asv_tax,
-            ch_run_qtrim
+            ch_run_qtrim,
+            GENERATE_PARAMS.out.params_csv
         )
 
         // Process comparison results to identify best run
-        COMPARE_RUNS.out
+        COMPARE_RUNS.out.best_runs
             .map{ stdout, report -> stdout }
             .splitJson()
             .flatten()

@@ -7,6 +7,7 @@ include { MERGE_SUMMARIES as MERGE_RAREFIED_SAMPLERUN_SUMMARIES      } from '../
 include { FILTER_RUNS                                                } from '../../../modules/local/filter_runs'
 include { RAREFY_RUNS                                                } from '../../../modules/local/rarefy_runs'
 include { SCORE_BASED_OPTIMISATION                                   } from '../../../modules/local/score_based_optimisation'
+include { SUMMARY_REPORT                                             } from '../../../modules/local/summary_report'
 
 // Stop if no run is left to compare, warn if there are only one or two
 def checkRunsLeft(run_ids) {
@@ -22,12 +23,26 @@ def checkRunsLeft(run_ids) {
     }
 }
 
+// Parameters shown in the summary report, as JSON
+def reportSettings() {
+    def names = [
+        'input', 'metadata', 'enable_filter', 'skip_cutadapt', 'FW_primer', 'RV_primer',
+        'marker_size_min', 'minimum_overlap', 'screen_interval', 'trunclenf_range', 'trunclenr_range',
+        'subset_samples', 'seed', 'add_quality_based_trimming', 'trunc_qmin', 'trunc_rmin',
+        'max_ee', 'min_len', 'max_len', 'sample_inference', 'min_len_asv', 'max_len_asv',
+        'dada_ref_taxonomy', 'dada_taxonomy_rc', 'compare_rarefied_runs', 'min_sample_reads', 'min_read_counts'
+    ]
+    def settings = names.collectEntries { name -> [ name, params[name] == null ? 'not set' : params[name].toString() ] }
+    return groovy.json.JsonOutput.toJson(settings) // on one line, as it is written into the script of the report
+}
+
 workflow COMPARE_RUNS {
     take:
     runs_summary
     runs_asv_table
     runs_asv_tax
     run_qtrim
+    screened_runs // csv with all screened trimming lengths
 
     main:
     ch_run_data = runs_summary
@@ -122,9 +137,10 @@ workflow COMPARE_RUNS {
             ch_rarefied_run_table.map { meta, samplerun_csv, run_csv -> run_csv }.collect(),
             'run_summaries.filtered.rarefied')
 
-        rarefied_table = MERGE_RAREFIED_SAMPLERUN_SUMMARIES.out.csv
+        scored_table = MERGE_RAREFIED_SAMPLERUN_SUMMARIES.out.csv
+        scored_runs = MERGE_RAREFIED_RUN_SUMMARIES.out.csv
 
-        SCORE_BASED_OPTIMISATION (rarefied_table, ch_metadata, run_qtrim_string)
+        SCORE_BASED_OPTIMISATION (scored_table, ch_metadata, run_qtrim_string)
 
     } else {
 
@@ -133,11 +149,34 @@ workflow COMPARE_RUNS {
             .toList()
             .map { run_ids -> checkRunsLeft( run_ids ) }
 
-        SCORE_BASED_OPTIMISATION (full_table, ch_metadata, run_qtrim_string)
+        scored_table = full_table
+        scored_runs = MERGE_RUN_SUMMARIES.out.csv
+
+        SCORE_BASED_OPTIMISATION (scored_table, ch_metadata, run_qtrim_string)
 
     }
 
+    //
+    // MODULE: HTML report with plots, explaining the suggested run
+    //
+    if (!params.skip_summary_report) {
+        SUMMARY_REPORT (
+            file("${projectDir}/assets/summary_report.Rmd", checkIfExists: true),
+            SCORE_BASED_OPTIMISATION.out.info
+                .combine( SCORE_BASED_OPTIMISATION.out.scores )
+                .map { best_run, report, run_scores, sample_scores ->
+                    [ new groovy.json.JsonSlurper().parseText(best_run)[0], report, run_scores, sample_scores ]
+                },
+            full_table,
+            scored_table,
+            scored_runs,
+            screened_runs,
+            run_qtrim_string,
+            reportSettings()
+        )
+    }
+
     emit:
-    best_runs = SCORE_BASED_OPTIMISATION.out
+    best_runs = SCORE_BASED_OPTIMISATION.out.info
 
 }

@@ -118,6 +118,7 @@ Do not add the `test` or `test_full` profile when analysing your own data, as it
     `enable_filter`:              default = false
     `skip_trim_screening`:        default = false. If true, only the lengths given with `trunclenf` and `trunclenr` (0 for no trimming) and/or the quality-based run (`add_quality_based_trimming`) are run, on all samples including controls. Also set `skip_run_comparison` and `publish_all_runs` to true
     `skip_run_comparison`:        default = false
+    `skip_summary_report`:        default = false. If true, `summary_report/summary_report.html`, which explains the suggested run with plots, is not written
 
 To process the reads without trimming them to a fixed length, add this to `params.yaml`:
 

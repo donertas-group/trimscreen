@@ -14,6 +14,7 @@ process SCORE_BASED_OPTIMISATION {
 
     output:
     tuple stdout, path("report.txt"), emit: info
+    tuple path("run_scores.csv"), path("sample_scores.csv"), emit: scores
 
     when:
     task.ext.when == null || task.ext.when

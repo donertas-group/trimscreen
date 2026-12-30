@@ -154,6 +154,12 @@ def main():
     print(json.dumps([best_run]))
 
     # =========================
+    # Write all scores, also used for the summary report
+    # =========================
+    run_stats.reset_index()[["run", "final_score", "mean_score", "std_score", "n_samples"]].to_csv("run_scores.csv", index=False)
+    scores_all.to_csv("sample_scores.csv", index=False)
+
+    # =========================
     # Write scoring report
     # =========================
     with open("report.txt", "w") as f:
@@ -199,24 +205,7 @@ def main():
 
         f.write("\n")
 
-        # -------------------------
-        # Per-sample breakdown for best run
-        # -------------------------
-        f.write(f"Per-sample scores for suggested run ({best_run}):\n")
-        f.write("-" * 40 + "\n")
-
-        best_run_samples = (
-            scores_all[scores_all["run"] == best_run]
-            .sort_values("total_score", ascending=False)
-        )
-
-        for _, row in best_run_samples.iterrows():
-            f.write(
-                f"Sample: {row['sample']}, "
-                f"total_score: {row['total_score']:.4f}\n"
-            )
-
-        f.write("\n")
+        f.write("The scores of all runs are in run_scores.csv, and those of each sample in sample_scores.csv.\n\n")
 
         if args.quality_based_run:
             f.write(f"\nCompare quality-based trimming: {args.quality_based_run}\n\n")

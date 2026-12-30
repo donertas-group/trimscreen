@@ -26,17 +26,13 @@ include { WRITE_SINGLE_STATS                         } from '../../../modules/lo
 include { MERGE_STATS as MERGE_STATS_FILTERSSU      } from '../../../modules/local/amplicon/merge_stats_modified'
 include { MERGE_STATS as MERGE_STATS_FILTERLENASV   } from '../../../modules/local/amplicon/merge_stats_modified'
 include { MERGE_STATS as MERGE_STATS_CODONS         } from '../../../modules/local/amplicon/merge_stats_modified'
-include { FILTER_SSU                                } from '../../../modules/local/amplicon/filter_ssu'
 include { FILTER_LEN as FILTER_LEN_ASV              } from '../../../modules/local/amplicon/filter_len_modified'
 include { FILTER_LEN as FILTER_LEN_ITSX             } from '../../../modules/local/amplicon/filter_len_modified'
-include { FILTER_CODONS                             } from '../../../modules/local/amplicon/filter_codons'
 include { FORMAT_FASTAINPUT                         } from '../../../modules/local/amplicon/format_fastainput'
 include { FORMAT_TAXONOMY                           } from '../../../modules/local/amplicon/format_taxonomy'
-include { FILTER_STATS                              } from '../../../modules/local/amplicon/filter_stats'
 include { MERGE_STATS as MERGE_STATS_FILTERTAXA     } from '../../../modules/local/amplicon/merge_stats'
 include { METADATA_ALL                              } from '../../../modules/local/amplicon/metadata_all'
 include { METADATA_PAIRWISE                         } from '../../../modules/local/amplicon/metadata_pairwise'
-include { SUMMARY_REPORT                            } from '../../../modules/local/amplicon/summary_report'
 
 //
 // SUBWORKFLOW: Amplicon processing, adapted from nf-core/ampliseq
@@ -449,78 +445,6 @@ workflow PROCESS_AMPLICONS {
         ch_multiqc_report_list = Channel.empty()
     }
 
-/*
-    //
-    // MODULE: Summary Report
-    //
-    if (!params.skip_report && !params.multiregion) {
-        SUMMARY_REPORT (
-            ch_report_template,
-            ch_report_css,
-            ch_report_logo,
-            ch_report_abstract,
-            ch_metadata.ifEmpty( [] ),
-            params.input ? file(params.input) : [], // samplesheet input
-            ch_input_fasta.ifEmpty( [] ), // fasta input
-            [],//ampliseq original: !params.input_fasta && !params.skip_fastqc && !params.skip_multiqc ? MULTIQC.out.plots : [], //.collect().flatten().collectFile(name: "fastqc_per_sequence_quality_scores_plot.svg")
-            !params.skip_cutadapt ? CUTADAPT_WORKFLOW.out.summary.collect().ifEmpty( [] ) : [],
-            false,//replacing find_truncation_values,
-            DADA2_PREPROCESSING.out.args.first().ifEmpty( [] ),
-            !params.skip_dada_quality ? DADA2_PREPROCESSING.out.qc_svg.ifEmpty( [] ) : [],
-            !params.skip_dada_quality ? DADA2_PREPROCESSING.out.qc_svg_preprocessed.ifEmpty( [] ) : [],
-            DADA2_ERR.out.svg
-                .map {
-                    meta_old, svgs ->
-                    def meta = [:]
-                    meta.single_end = meta_old.single_end
-                    [ meta, svgs, meta_old.run ] }
-                .groupTuple(by: 0 )
-                .map {
-                    meta_old, svgs, runs ->
-                    def meta = [:]
-                    meta.single_end = meta_old.single_end
-                    meta.run = runs.flatten()
-                    [ meta, svgs.flatten() ]
-                }.ifEmpty( [[],[]] ),
-            DADA2_MERGE.out.asv.ifEmpty( [] ),
-            ch_unfiltered_fasta.ifEmpty( [] ), // this is identical to DADA2_MERGE.out.fasta if !params.input_fasta
-            DADA2_MERGE.out.dada2asv.ifEmpty( [] ),
-            DADA2_MERGE.out.dada2stats.ifEmpty( [] ),
-            params.vsearch_cluster ? FILTER_CLUSTERS.out.asv.ifEmpty( [] ) : [],
-            [], // replacing: !params.skip_barrnap ? BARRNAPSUMMARY.out.summary.ifEmpty( [] ) : [],
-            params.filter_ssu ? FILTER_SSU.out.stats.ifEmpty( [] ) : [],
-            params.filter_ssu ? FILTER_SSU.out.fasta.ifEmpty( [] ) : [],
-            params.min_len_asv || params.max_len_asv ? FILTER_LEN_ASV.out.stats.ifEmpty( [] ) : [], // if using this line, make sure to rm meta from FILTER_LEN_ASV.out.stats
-            params.min_len_asv || params.max_len_asv ? FILTER_LEN_ASV.out.len_orig.ifEmpty( [] ) : [],//if using this line, make sure to rm meta from FILTER_LEN_ASV.out.len_orig
-            params.filter_codons ? FILTER_CODONS.out.fasta.ifEmpty( [] ) : [],
-            params.filter_codons ? FILTER_CODONS.out.stats.ifEmpty( [] ) : [],
-            [],//replacing: params.cut_its != "none" ? ITSX_CUTASV.out.summary.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.dada_ref_taxonomy && !params.skip_dada_taxonomy ? ch_dada2_tax.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.dada_ref_taxonomy && !params.skip_dada_taxonomy ? DADA2_TAXONOMY_WF.out.cut_tax.ifEmpty( [[],[]] ) : [[],[]],
-            !params.skip_taxonomy && params.sintax_ref_taxonomy ? ch_sintax_tax.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && ( params.kraken2_ref_taxonomy || params.kraken2_ref_tax_custom ) ? KRAKEN2_TAXONOMY_WF.out.tax_tsv.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.pplace_tree ? ch_pplace_tax.ifEmpty( [] ) : [],
-            !params.skip_taxonomy && params.pplace_tree ? FASTA_NEWICK_EPANG_GAPPA.out.heattree.ifEmpty( [[],[]] ) : [[],[]],
-            !params.skip_taxonomy && ( params.qiime_ref_taxonomy || params.qiime_ref_tax_custom || params.classifier ) && run_qiime2_taxonomy ? QIIME2_TAXONOMY.out.tsv.ifEmpty( [] ) : [],
-            run_qiime2,
-            run_qiime2 ? val_used_taxonomy : "",
-            run_qiime2 && ( params.exclude_taxa != "none" || params.min_frequency != 1 || params.min_samples != 1 ) ? ch_dada2_asv.countLines()+","+QIIME2_TABLEFILTERTAXA.out.tsv.countLines() : "",
-            run_qiime2 && ( params.exclude_taxa != "none" || params.min_frequency != 1 || params.min_samples != 1 ) ? FILTER_STATS.out.tsv.ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_barplot ? QIIME2_BARPLOT.out.folder.ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_abundance_tables ? QIIME2_EXPORT.out.abs_tsv.ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_alpha_rarefaction && params.metadata ? "done" : "",
-            run_qiime2 && !params.skip_diversity_indices && params.metadata ? QIIME2_DIVERSITY.out.depth.ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_diversity_indices && params.metadata ? QIIME2_DIVERSITY.out.alpha.collect().ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_diversity_indices && params.metadata ? QIIME2_DIVERSITY.out.beta.collect().ifEmpty( [] ) : [],
-            run_qiime2 && !params.skip_diversity_indices && params.metadata ? QIIME2_DIVERSITY.out.adonis.collect().ifEmpty( [] ) : [],
-            run_qiime2 && params.ancom && params.metadata ? QIIME2_ANCOM.out.ancom.collect().ifEmpty( [] ) : [],
-            run_qiime2 && params.ancombc && params.metadata ? QIIME2_ANCOM.out.ancombc.collect().ifEmpty( [] ) : [],
-            run_qiime2 && params.ancombc_formula && params.metadata ? QIIME2_ANCOM.out.ancombc_formula.collect().ifEmpty( [] ) : [],
-            params.sbdiexport ? SBDIEXPORT.out.sbditables.mix(SBDIEXPORTREANNOTATE.out.sbdiannottables).collect().ifEmpty( [] ) : []
-        )
-        ch_versions    = ch_versions.mix(SUMMARY_REPORT.out.versions)
-    }
-*/
     //
     // Save input files in results folder
     //

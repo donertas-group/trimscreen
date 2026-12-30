@@ -544,6 +544,11 @@
                     "description": "Skip species level when using DADA2 for taxonomic classification. This reduces the required memory dramatically under certain conditions.",
                     "default": true
                 },
+                "skip_summary_report": {
+                    "type": "boolean",
+                    "description": "Skip the HTML summary report about the suggested run",
+                    "fa_icon": "fas fa-fast-forward"
+                },
                 "skip_multiqc": {
                     "type": "boolean",
                     "description": "Skip MultiQC reporting"
