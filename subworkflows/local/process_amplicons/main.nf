@@ -20,25 +20,15 @@ include { DADA2_DENOISING                            } from '../../../modules/lo
 include { DADA2_RMCHIMERA                            } from '../../../modules/local/amplicon/dada2_rmchimera'
 include { DADA2_STATS                                } from '../../../modules/local/amplicon/dada2_stats_modified'
 include { DADA2_MERGE                                } from '../../../modules/local/amplicon/dada2_merge_modified'
-include { DADA2_SPLITREGIONS                         } from '../../../modules/local/amplicon/dada2_splitregions'
-include { MERGE_STATS as MERGE_STATS_STD             } from '../../../modules/local/amplicon/merge_stats_modified'
 include { WRITE_SINGLE_STATS                         } from '../../../modules/local/amplicon/write_single_stats'
-include { MERGE_STATS as MERGE_STATS_FILTERSSU      } from '../../../modules/local/amplicon/merge_stats_modified'
 include { MERGE_STATS as MERGE_STATS_FILTERLENASV   } from '../../../modules/local/amplicon/merge_stats_modified'
-include { MERGE_STATS as MERGE_STATS_CODONS         } from '../../../modules/local/amplicon/merge_stats_modified'
 include { FILTER_LEN as FILTER_LEN_ASV              } from '../../../modules/local/amplicon/filter_len_modified'
-include { FILTER_LEN as FILTER_LEN_ITSX             } from '../../../modules/local/amplicon/filter_len_modified'
-include { FORMAT_FASTAINPUT                         } from '../../../modules/local/amplicon/format_fastainput'
 include { FORMAT_TAXONOMY                           } from '../../../modules/local/amplicon/format_taxonomy'
-include { MERGE_STATS as MERGE_STATS_FILTERTAXA     } from '../../../modules/local/amplicon/merge_stats'
-include { METADATA_ALL                              } from '../../../modules/local/amplicon/metadata_all'
-include { METADATA_PAIRWISE                         } from '../../../modules/local/amplicon/metadata_pairwise'
 
 //
 // SUBWORKFLOW: Amplicon processing, adapted from nf-core/ampliseq
 //
 
-include { PARSE_INPUT                   } from '../../../subworkflows/local/amplicon/parse_input'
 include { CUTADAPT_WORKFLOW             } from '../../../subworkflows/local/amplicon/cutadapt_workflow_modified'
 include { DADA2_PREPROCESSING           } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
 include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
