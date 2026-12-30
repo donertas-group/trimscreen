@@ -449,8 +449,6 @@ workflow PROCESS_AMPLICONS {
         ch_multiqc_report_list = Channel.empty()
     }
 
-    ch_multiqc_report_list = Channel.empty()
-
 /*
     //
     // MODULE: Summary Report

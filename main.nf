@@ -56,7 +56,6 @@ workflow {
     // SUBWORKFLOW: Run completion tasks
     //
 
-    /*
     PIPELINE_COMPLETION (
         params.email,
         params.email_on_fail,
@@ -65,7 +64,7 @@ workflow {
         params.monochrome_logs,
         params.hook_url,
         TRIMSCREEN.out.multiqc_report
-    )*/
+    )
 }
 
 /*
