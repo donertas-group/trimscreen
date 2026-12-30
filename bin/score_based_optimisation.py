@@ -71,7 +71,8 @@ def score_runs_within_sample(df_sample, metrics, directions, weights):
 
     scores["total_score"] = total_score
 
-    if not any_metric_used:
+    # a single run cannot be ranked, but is still suggested
+    if not any_metric_used and len(df_sample) > 1:
         return None
 
     return scores
@@ -178,6 +179,8 @@ def main():
             f.write(f"{metric} (direction: {direction}, weight: {weight})\n")
 
         f.write(f"\nSuggested run: {best_run}\n\n")
+        if len(run_stats) == 1:
+            f.write("Note: this was the only run left, so it was not compared with other runs and its scores are 0.\n\n")
 
         # -------------------------
         # Overall ranking

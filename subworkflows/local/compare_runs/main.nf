@@ -8,6 +8,20 @@ include { FILTER_RUNS                                                } from '../
 include { RAREFY_RUNS                                                } from '../../../modules/local/rarefy_runs'
 include { SCORE_BASED_OPTIMISATION                                   } from '../../../modules/local/score_based_optimisation'
 
+// Stop if no run is left to compare, warn if there are only one or two
+def checkRunsLeft(run_ids) {
+    def advice = "use `--trunclenf_range`, `--trunclenr_range` or decrease `--screen_interval` to screen more runs"
+    if (run_ids.size() == 0) {
+        error("No run is left to compare. A run is only compared if all its samples passed every step and have more than ${params.min_sample_reads} reads (`--min_sample_reads`). Please check the warnings above and remove samples that failed in every run, or ${advice}.")
+    } else if (run_ids.size() == 1) {
+        log.warn "Only one run (${run_ids[0]}) is left, so it is suggested without comparing it to other runs. Consider to ${advice}."
+    } else if (run_ids.size() == 2) {
+        log.warn "Only two runs (${run_ids.join(', ')}) are left to compare. Consider to ${advice}."
+    } else {
+        log.info "${run_ids.size()} runs left to compare"
+    }
+}
+
 workflow COMPARE_RUNS {
     take:
     runs_summary
@@ -65,19 +79,7 @@ workflow COMPARE_RUNS {
         ch_runs_filtered
             .toList()
             .map { runs_list ->
-                def count = runs_list.size()
-                def run_ids = runs_list.collect { id, depth -> id }
-
-                if (count == 0) {
-                    error "No run is left after filtering, use `--trunclenf_range`, `--trunclenr_range` or decrease `--screen_interval` to screen more runs"
-                } else if (count == 1) {
-                    error "Only one run (${run_ids[0]}) is left after filtering, use `--trunclenf_range`, `--trunclenr_range` or decrease `--screen_interval` to screen more runs"
-                } else if (count == 2) {
-                    log.warn "Only two runs (${run_ids.join(', ')}) are left after filtering, consider using `--trunclenf_range`, `--trunclenr_range` or decrease `--screen_interval` to screen more runs"
-                } else {
-                    log.info "${count} runs left after filtering"
-                }
-
+                checkRunsLeft( runs_list.collect { id, depth -> id } )
                 return runs_list
             }
             .flatMap { v -> v }
@@ -125,6 +127,11 @@ workflow COMPARE_RUNS {
         SCORE_BASED_OPTIMISATION (rarefied_table, ch_metadata, run_qtrim_string)
 
     } else {
+
+        ch_run_data
+            .map { items -> items[0].run }
+            .toList()
+            .map { run_ids -> checkRunsLeft( run_ids ) }
 
         SCORE_BASED_OPTIMISATION (full_table, ch_metadata, run_qtrim_string)
 

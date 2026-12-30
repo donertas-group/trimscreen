@@ -12,6 +12,7 @@ workflow DADA2_PREPROCESSING {
     ch_trimmed_reads
     single_end
     find_truncation_values
+    drop_incomplete_runs // boolean: true to drop runs in which a sample failed, false to drop only the sample
 
     main:
     ch_versions_dada2_preprocessing = Channel.empty()
@@ -98,18 +99,32 @@ workflow DADA2_PREPROCESSING {
         .set { ch_dada2_filtntrim_results }
 
     ch_dada2_filtntrim_results.failed
-        .map { meta, reads, logs, args -> [ meta.id ] }
-        .collect()
-        .subscribe {
-            def samples = it.join("\n")
-            if (params.ignore_failed_filtering) {
-                log.warn "The following samples had too few reads (<$params.min_read_counts) after quality filtering with DADA2:\n$samples\nRuns containing failed samples are removed and continue.\n"
-            } else {
+        .map { meta, reads, logs, args -> [ meta.id, meta.run ] }
+        .toList()
+        .subscribe { failed ->
+            def samples = failed.collect { id, run -> id }.join("\n")
+            if (failed && params.ignore_failed_filtering) {
+                def action = drop_incomplete_runs ?
+                    "Runs with failed samples are dropped: ${failed.collect { id, run -> run }.unique().sort().join(', ')}" :
+                    "Ignoring failed samples and continue!"
+                log.warn "The following samples had too few reads (<$params.min_read_counts) after quality filtering with DADA2:\n$samples\n$action\n"
+            } else if (failed) {
                 error("The following samples had too few reads (<$params.min_read_counts) after quality filtering with DADA2:\n$samples\nPlease check settings related to quality filtering such as `--max_ee` (increase), `--trunc_qmin` (increase) or `--trunclenf`/`--trunclenr` (decrease). Ignore that samples using `--ignore_failed_filtering` or adjust the threshold with `--min_read_counts`.")
             }
         }
 
     ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.success
+    if (drop_incomplete_runs) {
+        ch_failed_runs = ch_dada2_filtntrim_results.failed
+            .map { meta, reads, logs, args -> meta.run }
+            .unique()
+            .toList() // empty list if no sample failed
+
+        ch_dada2_filtntrim_results_passed = ch_dada2_filtntrim_results.success
+            .combine( ch_failed_runs.map { runs -> [runs] } )
+            .filter { meta, reads, logs, args, failed_runs -> !(meta.run in failed_runs) }
+            .map { meta, reads, logs, args, failed_runs -> [meta, reads, logs, args] }
+    }
 
     // Break apart the reads and logs so that only the samples
     // which pass filtering are retained

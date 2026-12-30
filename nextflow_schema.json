@@ -263,7 +263,7 @@
                     "type": "integer",
                     "default": 1,
                     "description": "Set read count threshold for failed samples.",
-                    "help_text": "Samples with less reads than this threshold at input or after trimming stop the pipeline. Using `--ignore_empty_input_files` or `--ignore_failed_trimming ignores` samples with read numbers below the threshold and lets the pipeline continue with less samples.",
+                    "help_text": "Samples with less reads than this threshold at input or after trimming stop the pipeline. Using `--ignore_empty_input_files` or `--ignore_failed_adapter_trimming` ignores samples with read numbers below the threshold and lets the pipeline continue with less samples.",
                     "fa_icon": "fas fa-greater-than-equal"
                 },
                 "ignore_empty_input_files": {
@@ -316,10 +316,10 @@
                     "help_text": "Cutdapt will be run twice, first to remove reads without primers (default), then a second time to remove reads that erroneously contain a second set of primers, not to be used with `--retain_untrimmed`.",
                     "fa_icon": "fas fa-project-diagram"
                 },
-                "ignore_failed_trimming": {
+                "ignore_failed_adapter_trimming": {
                     "type": "boolean",
-                    "description": "Ignore files with too few reads after trimming.",
-                    "help_text": "Ignore files with less reads than specified by `--min_read_counts` after trimming and continue the pipeline without those samples.",
+                    "description": "Ignore samples with too few reads after primer/adapter removal.",
+                    "help_text": "By default, the pipeline stops if a sample has fewer reads than `--min_read_counts` after primer/adapter removal with cutadapt, as this is often caused by wrong primer sequences or by primers that were already removed. If true, such samples are left out of all runs with a warning. Use this if the primers are correct but some samples, e.g. blank controls, are expected to have no reads left.",
                     "fa_icon": "fas fa-arrow-right"
                 }
             },
@@ -383,8 +383,8 @@
                 },
                 "ignore_failed_filtering": {
                     "type": "boolean",
-                    "description": "Ignore files with too few reads after quality filtering.",
-                    "help_text": "Ignore files with fewer reads than specified by `--min_read_counts` after trimming and continue the pipeline without those samples. Please review all quality trimming and filtering options before using this parameter. For example, one sample with shorter sequences than other samples might loose all sequences due to minimum length requirements by read truncation (see --trunclenf).",
+                    "description": "Continue if samples have too few reads after quality filtering.",
+                    "help_text": "During screening, a run is dropped with a warning if any of its samples has fewer reads than `--min_read_counts` after quality filtering, and the pipeline continues with the other runs. If screening is skipped or the suggested run is re-run on all samples, only the failed samples are left out. If false, the pipeline stops instead. Please review all quality trimming and filtering options before using this parameter. For example, one sample with shorter sequences than other samples might loose all sequences due to minimum length requirements by read truncation (see --trunclenf).",
                     "fa_icon": "fas fa-arrow-right",
                     "default": true
                 }

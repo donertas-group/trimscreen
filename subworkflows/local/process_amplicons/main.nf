@@ -83,6 +83,10 @@ workflow PROCESS_AMPLICONS {
     // Set non-params Variables
     single_end = false
 
+    // During screening, runs are only compared if all samples passed every step.
+    // Otherwise only the failed samples are left out, e.g. blank controls.
+    def drop_incomplete_runs = !is_rerun && !params.skip_trim_screening
+
     if ( params.add_quality_based_trimming && !single_end && !is_rerun) {
         log.warn "`add_quality_based_trimming` is set to true. A run will be included where reads are truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
     }
@@ -194,7 +198,8 @@ workflow PROCESS_AMPLICONS {
     DADA2_PREPROCESSING (
         ch_trimmed_w_meta,
         false, // replacing single_end
-        false // replacing find_truncation_values
+        false, // replacing find_truncation_values
+        drop_incomplete_runs
     ).reads.set { ch_filt_reads }
     ch_filt_logs = DADA2_PREPROCESSING.out.logs
 
@@ -212,6 +217,7 @@ workflow PROCESS_AMPLICONS {
             ch_trimmed_w_qparams,
             false, // replacing single_end
             params.add_quality_based_trimming, // replacing find_truncation_values
+            drop_incomplete_runs
         ).reads.set { ch_filt_reads_q }
 
         // Leave the quality-based run out if a screened run has the same lengths, as both would give the same results
@@ -330,6 +336,23 @@ workflow PROCESS_AMPLICONS {
             }
             return true        // keep it
         }
+    }
+
+    // Drop runs in which a sample has no reads left after denoising, merging, chimera removal or length filtering
+    if (drop_incomplete_runs) {
+        ch_stats = ch_stats.filter { meta, stats ->
+            def failed = stats.splitCsv(header: true, sep: '\t')
+                .findAll { row ->
+                    def reads = row.containsKey('lenfilter_output') ? row.lenfilter_output : row.nonchim
+                    !reads?.isNumber() || reads.toDouble() < params.min_read_counts
+                }
+                .collect { row -> row.sample }
+            if (failed) {
+                log.warn "${meta.run} is dropped, as these samples had too few reads (<$params.min_read_counts) after DADA2 or ASV length filtering: ${failed.join(', ')}"
+            }
+            return !failed
+        }
+        ch_dada2_fasta = ch_dada2_fasta.join( ch_stats.map { meta, stats -> [meta] } )
     }
 
     ch_full_fasta = ch_dada2_fasta

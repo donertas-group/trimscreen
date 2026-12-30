@@ -101,6 +101,7 @@ Do not add the `test` or `test_full` profile when analysing your own data, as it
     `publish_all_runs`:         default = false
     `subset_samples`:           default  = null
     `rerun_best_run`:           default = false. If true, re-runs the suggested run on all samples (including controls) and writes to `best_run/<run>_all_samples`. If both this and `publish_all_runs` are false, the run is only suggested and no ASV tables or taxonomy are saved
+    `ignore_failed_adapter_trimming`: default = false, the pipeline stops if a sample has no reads left after primer removal, which often means that the primers are wrong. If true, such samples (e.g. blank controls) are left out with a warning
 
 # Screening parameters
 

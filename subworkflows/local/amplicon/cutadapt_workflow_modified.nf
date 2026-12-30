@@ -62,52 +62,21 @@ workflow CUTADAPT_WORKFLOW {
         }
         .set { ch_trimmed_reads_result }
 
-
-/// Added by Yi Wang to allow filtering runs that contain failed samples /////////////////////////////////////////
-    ch_failed = ch_trimmed_reads_result.failed   ///////// currently ch_failed is not used because adding it causes error if no samples failed ////
-        .map { meta, reads -> meta.run }
-        .unique()
-        .collect()
-        .toList()
-
-    // in case ch_failed is empty, create a dummy entry
-    ch_failed_runs = Channel.value([[run:''],''])
-        .map { meta, reads -> meta.run }
-        .unique()
-        .collect()
-        .toList()
-    // ch_failed_runs.mix(ch_failed ).set {ch_failed_runs}  ///// if run, error////
-
-    // Filter out the failed runs from the passed samples
-    ch_trimmed_reads_passed = ch_trimmed_reads_result.passed
-        // .combine(ch_failed_runs)
-        // .filter {meta, reads, failed_runs -> !(meta.run in failed_runs) }
-        // .map { meta, reads, failed_runs -> [meta, reads] }
-
-    // Log the failed runs
-    ch_failed
-        .subscribe { failed_runs ->
-            if (failed_runs.size() > 0) {
-                log.warn "The following runs contained samples with too few reads (<$params.min_read_counts) after trimming and will be filtered out:\n${failed_runs.join('\n')}"
-            }
-        }
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
     ch_trimmed_reads_result.failed
         .map { meta, reads -> [ meta.id ] }
         .collect()
         .subscribe {
             def samples = it.join("\n")
-            if (params.ignore_failed_trimming) {
+            if (params.ignore_failed_adapter_trimming) {
                 log.warn "The following samples had too few reads (<$params.min_read_counts) after trimming with cutadapt:\n$samples\nIgnoring failed samples and continue!\n"
             } else {
-                error("The following samples had too few reads (<$params.min_read_counts) after trimming with cutadapt:\n$samples\nPlease check whether the correct primer sequences for trimming were supplied, or if primer sequences were already removed.\n Ignore these samples using `--ignore_failed_trimming` or adjust the threshold with `--min_read_counts`.")
+                error("The following samples had too few reads (<$params.min_read_counts) after trimming with cutadapt:\n$samples\nPlease check whether the correct primer sequences for trimming were supplied, or if primer sequences were already removed.\n Ignore these samples using `--ignore_failed_adapter_trimming` or adjust the threshold with `--min_read_counts`.")
             }
         }
 
 
     emit:
-    reads    = ch_trimmed_reads_passed
+    reads    = ch_trimmed_reads_result.passed
     logs     = CUTADAPT_BASIC.out.log
     summary  = CUTADAPT_SUMMARY_MERGE.out.tsv
     versions = ch_versions_cutadapt_workflow
