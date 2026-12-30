@@ -20,8 +20,9 @@ process SCORE_BASED_OPTIMISATION {
 
     script:
     def qrun_param = run_id != '' ? "-q ${run_id}" : ""
+    def primer_args = params.skip_cutadapt ? "--skip_cutadapt" : "--FW_primer '${params.FW_primer}' --RV_primer '${params.RV_primer}'"
     """
-    score_based_optimisation.py -i $table -m $metadata ${qrun_param} --metrics retained_reads_percent shannon_Genus --metric_directions + + --metric_weights 0.5 1
+    score_based_optimisation.py -i $table -m $metadata ${qrun_param} ${primer_args} --metrics retained_reads_percent shannon_Genus --metric_directions + + --metric_weights 0.5 1
     """
 
 }

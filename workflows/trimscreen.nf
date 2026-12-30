@@ -6,7 +6,6 @@
 include { samplesheetToList                                         } from 'plugin/nf-schema'
 include { HOST_REMOVAL                                      } from '../subworkflows/local/host_removal/main.nf'
 include { TRIM_SCREENING                                        } from '../subworkflows/local/trim_screening/main.nf'
-include { WRITE_AMPLISEQ_COMMAND                                    } from '../modules/local/write_ampliseq_command'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -42,11 +41,6 @@ workflow TRIMSCREEN {
         TRIM_SCREENING (ch_samplesheet)
         multiqc_report = TRIM_SCREENING.out.multiqc_report
     }
-
-    best_run = TRIM_SCREENING.out.best_run
-
-    // Not run if no run is suggested, i.e. if the comparison is skipped
-    WRITE_AMPLISEQ_COMMAND ( best_run )
 
     emit:
     multiqc_report

@@ -4,6 +4,7 @@ import sys
 import math
 import argparse
 import json
+import re
 
 #######################
 # This script scores runs per sample using provided metrics,
@@ -13,12 +14,16 @@ import json
 #######################
 
 LAMBDA = 0.5  # variance penalty weight
+AMPLISEQ_VERSION = "2.18.0"  # later versions (3.x) use other parameter names
 
 def parse_args(args=None):
     parser = argparse.ArgumentParser(description="Find the best run across samples")
     parser.add_argument("-i", "--input", required=True, help="sample summary table csv")
     parser.add_argument("-m", "--metadata", required=False)
     parser.add_argument("-q", "--quality_based_run", required=False, help="For report writing.")
+    parser.add_argument("--FW_primer", help="For report writing.")
+    parser.add_argument("--RV_primer", help="For report writing.")
+    parser.add_argument("--skip_cutadapt", action="store_true", help="For report writing.")
     parser.add_argument("--metrics", required=True, nargs="+",
                         help="Trimming-dependent metrics on which runs are evaluated and ranked")
     parser.add_argument("--metric_directions", nargs="+",
@@ -70,6 +75,27 @@ def score_runs_within_sample(df_sample, metrics, directions, weights):
         return None
 
     return scores
+
+
+def ampliseq_settings(run, FW_primer, RV_primer, skip_cutadapt):
+    """
+    Settings needed to process the reads like the given run with nf-core/ampliseq.
+    Run names contain both trimming lengths, e.g. run_235215 or run_095200.
+    """
+    lengths = re.fullmatch(r"run_(\d{3})(\d{3})", run)
+    if lengths:
+        trunclenf, trunclenr = int(lengths[1]), int(lengths[2])
+    elif run == "run_no_trimming":
+        trunclenf, trunclenr = 0, 0
+    else:
+        raise ValueError(f"Cannot read the trimming lengths from the run name '{run}'")
+
+    settings = [f"trunclenf: {trunclenf}", f"trunclenr: {trunclenr}"]
+    if skip_cutadapt:
+        settings.append("skip_cutadapt: true")
+    else:
+        settings += [f'FW_primer: "{FW_primer}"', f'RV_primer: "{RV_primer}"']
+    return settings
 
 
 def main():
@@ -191,6 +217,20 @@ def main():
 
         if args.quality_based_run:
             f.write(f"\nCompare quality-based trimming: {args.quality_based_run}\n\n")
+
+        # -------------------------
+        # Settings for ampliseq
+        # -------------------------
+        f.write(f"To use the suggested run in nf-core/ampliseq (version {AMPLISEQ_VERSION}):\n")
+        f.write("-" * 40 + "\n")
+        f.write("Add these lines to your ampliseq params file:\n\n")
+        for setting in ampliseq_settings(best_run, args.FW_primer, args.RV_primer, args.skip_cutadapt):
+            f.write(f"{setting}\n")
+        f.write(
+            "\nPlease set all other ampliseq parameters yourself, e.g. input, metadata, reference database "
+            "and ASV length limits.\n"
+            "If host sequences were removed (enable_filter: true), use downstream_samplesheets/samplesheet.csv as input.\n"
+        )
 
 if __name__ == "__main__":
     sys.exit(main())
