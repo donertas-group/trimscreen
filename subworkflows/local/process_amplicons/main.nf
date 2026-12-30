@@ -550,7 +550,7 @@ workflow PROCESS_AMPLICONS {
 
     emit:
     runs_summary   =  ch_stats
-    runs_asv_table =  DADA2_MERGE.out.asv
+    runs_asv_table =  ch_dada2_asv                // length-filtered if min_len_asv or max_len_asv is set
     runs_asv_tax   =  DADA2_TAXONOMY_WF.out.tax
     runs_asv_fasta =  ch_fasta
     run_qtrim  = ch_filt_reads_q
