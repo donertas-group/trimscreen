@@ -10,6 +10,7 @@ process SUMMARISE_RUN {
     publishDir path: { "${params.outdir}/runs/${meta.run}" },
         mode: "$params.publish_dir_mode",
         pattern: "*.csv",
+        saveAs: { filename -> task.process.endsWith('SUMMARISE_RAREFIED_RUN') ? filename.replace('.csv', '.rarefied.csv') : filename },
         enabled: params.publish_all_runs
 
 
