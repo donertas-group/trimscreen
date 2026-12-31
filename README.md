@@ -155,7 +155,7 @@ Set the database with `dada_ref_taxonomy`, e.g. `dada_ref_taxonomy: "silva=138.2
 
 > [!NOTE]
 >
-> - `trimscreen` was developed and tested for 16S rRNA. The other marker genes can be used, but are less tested.
+> - `trimscreen` was developed and tested for 16S rRNA. The databases for other marker genes (`pr2`, `coidb`, `zehr-nifh`) are available, but have not been tested with real data yet. Please check your results carefully.
 > - ITS is not supported: its length varies a lot between species, so trimming all reads to a fixed length can remove some of them.
 > - Protein-coding genes (COI, nifH): sequences with stop codons, e.g. from non-functional gene copies, are not removed and can increase the diversity slightly.
 
