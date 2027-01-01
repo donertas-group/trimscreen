@@ -1,0 +1,342 @@
+---
+title: "Trimscreen summary report"
+date: "`r format(Sys.time(), '%Y-%m-%d %H:%M')`"
+output:
+    html_document:
+        toc: true
+        toc_float: true
+        toc_depth: 2
+        theme: flatly
+        mathjax: null
+        self_contained: true
+params:
+    run_scores: "run_scores.csv"
+    sample_scores: "sample_scores.csv"
+    all_samples: "samplerun_summaries.csv"
+    scored_samples: "scored_samples.csv"
+    scored_runs: "scored_runs.csv"
+    screened_runs: "summary_params_settings.csv"
+    report: "report.txt"
+    settings: "settings.json"
+    quality_run: ""
+---
+
+```{css, echo=FALSE}
+.scroll { max-height: 420px; overflow: auto; border: 1px solid #ddd; margin-bottom: 1.5em; }
+.scroll table { margin-bottom: 0; }
+.scroll th { position: sticky; top: 0; background: #fff; }
+```
+
+```{r setup, include=FALSE}
+library(ggplot2)
+library(dplyr)
+
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5, dpi = 110, fig.retina = 2)
+options(knitr.kable.NA = "")
+
+read_table <- function(file) read.csv(file, stringsAsFactors = FALSE, check.names = FALSE)
+
+run_scores     <- read_table(params$run_scores)      # one row per compared run, best first
+sample_scores  <- read_table(params$sample_scores)   # score of each sample in each compared run
+all_samples    <- read_table(params$all_samples)     # all runs that were processed completely, before the read filter
+scored_samples <- read_table(params$scored_samples)  # the values the scores are based on
+scored_runs    <- read_table(params$scored_runs)
+settings       <- jsonlite::fromJSON(params$settings)
+
+best    <- run_scores$run[1]
+n_runs  <- nrow(run_scores)
+quality <- params$quality_run
+
+# All runs that were started: the screened trimming lengths and the quality-based run
+screened_lengths <- read_table(params$screened_runs)$run
+screened <- data.frame(run = union(screened_lengths, if (nzchar(quality)) quality else character(0)))
+
+# Trimming lengths are part of the run name, e.g. run_235215
+add_lengths <- function(df) {
+    df$trunclenf <- as.integer(substr(df$run, 5, 7))
+    df$trunclenr <- as.integer(substr(df$run, 8, 10))
+    df
+}
+run_scores$rank <- seq_len(n_runs)
+run_scores <- add_lengths(run_scores)
+best_row   <- run_scores[1, ]
+
+run_group <- function(run) {
+    group <- ifelse(run == best, "Suggested run", ifelse(run == quality, "Quality-based run", "Other runs"))
+    factor(group, levels = c("Suggested run", "Quality-based run", "Other runs"))
+}
+
+# Colours can be told apart with colour-blindness; the ramp is used for scores
+group_colours <- c("Suggested run" = "#f47230", "Quality-based run" = "#00b894", "Other runs" = "#257de0")
+ramp    <- c("#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e")
+ink     <- "#191919"
+no_data <- "#e3e3e3"
+
+theme_set(
+    theme_minimal(base_size = 12) +
+        theme(
+            panel.grid.minor = element_blank(),
+            panel.grid.major = element_line(colour = "#ececec", linewidth = 0.3),
+            axis.text = element_text(colour = "#666666"),
+            legend.position = "top",
+            legend.justification = "left"
+        )
+)
+
+scroll_table <- function(df, ...) {
+    cat('<div class="scroll">\n\n')
+    print(knitr::kable(df, row.names = FALSE, ...))
+    cat("\n\n</div>\n\n")
+}
+percent <- function(x) sprintf("%.1f%%", 100 * x)
+```
+
+# Suggested run
+
+```{r suggestion, results='asis'}
+lengths_text <- if (best == "run_no_trimming") {
+    "no trimming to a fixed length"
+} else {
+    sprintf("forward reads trimmed to **%d** bases and reverse reads to **%d** bases", best_row$trunclenf, best_row$trunclenr)
+}
+cat(sprintf("**%s**%s: %s.\n\n", best, if (best == quality) " (quality-based run)" else "", lengths_text))
+
+if (n_runs == 1) {
+    cat("> This was the only run left, so it was **not compared** with other runs.\n\n")
+} else {
+    cat(sprintf("It has the highest score of the %d runs that were compared", n_runs))
+    cat(sprintf(" (%.3f, followed by %s with %.3f).\n\n", best_row$final_score, run_scores$run[2], run_scores$final_score[2]))
+}
+if (n_runs == 2) cat("> Only **two runs** were left to compare.\n\n")
+
+best_samples <- scored_samples[scored_samples$run == best, ]
+knitr::kable(
+    data.frame(
+        a = c("Samples", "Reads kept, mean of samples", "Genus diversity, mean of samples"),
+        b = c(nrow(best_samples), percent(mean(best_samples$retained_reads_percent)),
+            sprintf("%.2f", mean(best_samples$shannon_Genus, na.rm = TRUE)))
+    ),
+    col.names = c("", best)
+)
+```
+
+The score of a sample combines the percentage of reads kept (weight 0.5) and the genus diversity (weight 1). Both are scaled from 0 to 1 between the worst and the best run of that sample. The score of a run is the mean over its samples minus half of their standard deviation, so runs that work well for all samples are preferred. Genus diversity is the exponential of the Shannon index, i.e. the effective number of genera.
+
+```{r ampliseq, results='asis'}
+report <- readLines(params$report, encoding = "UTF-8")
+start  <- grep("^To use the suggested run", report)
+if (length(start) == 1) {
+    cat("## Use it in nf-core/ampliseq\n\n```\n", paste(report[start:length(report)], collapse = "\n"), "\n```\n", sep = "")
+}
+```
+
+# All runs
+
+```{r grid-data}
+grid <- add_lengths(data.frame(run = setdiff(screened_lengths, "run_no_trimming"))) |>
+    left_join(select(run_scores, run, final_score, rank), by = "run")
+has_grid <- n_runs > 1 && length(unique(grid$trunclenf)) > 1 && length(unique(grid$trunclenr)) > 1
+f_values <- sort(unique(grid$trunclenf))
+r_values <- sort(unique(grid$trunclenr))
+```
+
+```{r grid-text, results='asis', eval=has_grid}
+cat("Each tile is one screened combination of trimming lengths. The suggested run has an orange outline. Grey runs were left out of the comparison. Empty combinations were not screened, because the reads would be too short to overlap.\n\n")
+
+if (best %in% grid$run) {
+    fi <- match(best_row$trunclenf, f_values)
+    ri <- match(best_row$trunclenr, r_values)
+    near <- grid |>
+        filter(abs(match(trunclenf, f_values) - fi) <= 1, abs(match(trunclenr, r_values) - ri) <= 1, run != best)
+    ranks <- sort(near$rank)
+    if (length(ranks) > 0) {
+        cat(sprintf("**Is the result stable?** The suggested run has %d compared neighbour%s, one step longer or shorter. ", length(ranks), if (length(ranks) == 1) "" else "s"))
+        cat(sprintf("Of all %d runs, %s **%s**. ", n_runs, if (length(ranks) == 1) "it ranks" else "they rank", paste(ranks, collapse = ", ")))
+        cat("If the neighbours rank high as well, the suggestion does not depend on one exact combination of lengths.\n\n")
+    } else {
+        cat("**Is the result stable?** None of the neighbours of the suggested run could be compared, so please check the other runs with high scores as well.\n\n")
+    }
+} else {
+    cat("The suggested run is the quality-based run. Its lengths are not part of the screened grid, so it is not shown here.\n\n")
+}
+```
+
+```{r grid-plot, eval=has_grid, fig.width=8, fig.height=6.5}
+thin <- function(x) x[seq(1, length(x), by = ceiling(length(x) / 12))]
+grid$f <- factor(grid$trunclenf, levels = f_values)
+grid$r <- factor(grid$trunclenr, levels = r_values)
+
+ggplot(grid, aes(f, r)) +
+    geom_tile(aes(fill = final_score), colour = "white", linewidth = 0.4) +
+    geom_tile(data = filter(grid, run == best), fill = NA, colour = group_colours[["Suggested run"]], linewidth = 1.3) +
+    scale_fill_gradientn(colours = ramp, na.value = no_data, name = "Score") +
+    scale_x_discrete(breaks = thin(f_values)) +
+    scale_y_discrete(breaks = thin(r_values)) +
+    guides(fill = guide_colourbar(barwidth = 12, barheight = 0.6)) +
+    labs(x = "Forward trimming length (bases)", y = "Reverse trimming length (bases)") +
+    coord_equal() +
+    theme(panel.grid = element_blank())
+```
+
+```{r no-grid, results='asis', eval=!has_grid}
+cat("The runs differ in fewer than two trimming lengths or only one was compared, so no heatmap is shown.\n\n")
+```
+
+## Ranking
+
+```{r ranking, results='asis'}
+run_means <- scored_samples |>
+    group_by(run) |>
+    summarise(reads_kept = mean(retained_reads_percent, na.rm = TRUE), genus = mean(shannon_Genus, na.rm = TRUE)) |>
+    ungroup()
+
+ranking <- left_join(run_scores, run_means, by = "run")
+scroll_table(
+    data.frame(ranking$rank, ranking$run, ranking$trunclenf, ranking$trunclenr, ranking$final_score, ranking$mean_score,
+        ranking$std_score, percent(ranking$reads_kept), ranking$genus, ranking$n_samples),
+    col.names = c("Rank", "Run", "Forward", "Reverse", "Score", "Mean", "SD", "Reads kept", "Genus diversity", "Samples"),
+    digits = 3, align = "rlrrrrrrrr"
+)
+```
+
+# Why this run
+
+Longer reads give more information, but fewer of them pass the quality filter. The best runs are therefore usually found towards the upper right, where many reads are kept **and** the diversity is high. Each point is the mean over all samples of a run.
+
+```{r scatter}
+run_means$group <- run_group(run_means$run)
+run_means <- arrange(run_means, desc(group)) # suggested run is drawn last
+
+ggplot(run_means, aes(reads_kept, genus, fill = group, size = group)) +
+    geom_point(shape = 21, colour = "white", stroke = 0.6) +
+    geom_text(data = filter(run_means, run == best), aes(label = run), size = 3.6, vjust = -1.3, colour = ink, show.legend = FALSE) +
+    scale_fill_manual(values = group_colours, name = NULL) +
+    scale_size_manual(values = c("Suggested run" = 5, "Quality-based run" = 4, "Other runs" = 3), guide = "none") +
+    scale_x_continuous(labels = function(x) paste0(round(100 * x, 1), "%"), expand = expansion(mult = 0.1)) +
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.12))) +
+    guides(fill = guide_legend(override.aes = list(size = 4))) +
+    labs(x = "Reads kept", y = "Genus diversity (effective number of genera)")
+```
+
+# Samples
+
+```{r sample-data}
+max_shown   <- 60
+best_scores <- sample_scores |> filter(run == best) |> arrange(total_score)
+shown       <- head(best_scores$sample, max_shown)
+n_samples   <- nrow(best_scores)
+```
+
+```{r sample-text, results='asis'}
+cat("One row per sample. The orange point is the suggested run, the blue points are the other compared runs. If the orange point is far to the left, the suggested run is not a good choice for that sample.\n\n")
+if (n_samples > max_shown) {
+    cat(sprintf("Only the %d samples with the lowest scores in the suggested run are shown, out of %d.\n\n", max_shown, n_samples))
+}
+```
+
+```{r sample-plot, fig.height=max(3, 1.6 + 0.22 * length(shown))}
+long <- bind_rows(
+    transmute(scored_samples, sample, run, value = 100 * retained_reads_percent, metric = "Reads kept (%)"),
+    transmute(scored_samples, sample, run, value = shannon_Genus, metric = "Genus diversity")
+) |>
+    filter(sample %in% shown, !is.na(value)) |>
+    mutate(sample = factor(sample, levels = rev(shown)), metric = factor(metric, levels = c("Reads kept (%)", "Genus diversity")), group = run_group(run))
+
+ggplot(long, aes(value, sample)) +
+    geom_point(data = filter(long, group == "Other runs"), aes(fill = group), shape = 21, colour = "white", stroke = 0.2, size = 2.4, alpha = 0.45) +
+    geom_point(data = filter(long, group == "Quality-based run"), aes(fill = group), shape = 21, colour = "white", stroke = 0.6, size = 3.2) +
+    geom_point(data = filter(long, group == "Suggested run"), aes(fill = group), shape = 21, colour = "white", stroke = 0.6, size = 3.6) +
+    facet_wrap(~metric, scales = "free_x") +
+    scale_fill_manual(values = group_colours, name = NULL, breaks = names(group_colours)) +
+    guides(fill = guide_legend(override.aes = list(size = 3.6, alpha = 1))) +
+    labs(x = NULL, y = NULL)
+```
+
+## Values in the suggested run
+
+```{r sample-table, results='asis'}
+depth <- all_samples |> filter(run == best) |> select(sample, reads_after = nreads, asvs = nasvs)
+sample_table <- best_scores |>
+    select(sample, total_score) |>
+    left_join(filter(scored_samples, run == best) |> select(sample, DADA2_input, retained_reads_percent, shannon_Genus), by = "sample") |>
+    left_join(depth, by = "sample")
+
+scroll_table(
+    data.frame(sample_table$sample, sample_table$total_score, sample_table$DADA2_input, sample_table$reads_after,
+        percent(sample_table$retained_reads_percent), sample_table$asvs, sample_table$shannon_Genus),
+    col.names = c("Sample", "Score", "Reads before DADA2", "Reads after DADA2", "Reads kept", "ASVs", "Genus diversity"),
+    digits = 3, align = "lrrrrrr"
+)
+```
+
+```{r replicate-check}
+has_replicates <- "mean_within_replicate_dist" %in% names(scored_runs) && any(!is.na(scored_runs$mean_within_replicate_dist))
+```
+
+```{r replicates-text, results='asis', eval=has_replicates}
+cat("# Replicates\n\nReplicates of the same biological sample should be more similar to each other than to other samples. The distances are Aitchison distances between samples, for the ten runs with the highest scores. They are **not used for the score**, but are an independent check of the suggested run.\n\n")
+```
+
+```{r replicates-plot, eval=has_replicates, fig.height=4.5}
+top  <- head(run_scores$run, 10)
+dist <- bind_rows(
+    transmute(scored_runs, run, value = as.numeric(mean_within_replicate_dist), type = "Within replicates"),
+    transmute(scored_runs, run, value = as.numeric(mean_between_sample_dist), type = "Between samples")
+) |>
+    filter(run %in% top, !is.na(value)) |>
+    mutate(run = factor(run, levels = rev(top)))
+
+ggplot(dist, aes(value, run, fill = type)) +
+    geom_point(shape = 21, size = 4, colour = "white", stroke = 0.6) +
+    scale_fill_manual(values = c("Within replicates" = "#257de0", "Between samples" = "#f47230"), name = NULL) +
+    scale_y_discrete(labels = function(x) ifelse(x == best, paste(x, "(suggested)"), x)) +
+    expand_limits(x = 0) +
+    labs(x = "Mean distance", y = NULL)
+```
+
+# Runs left out
+
+```{r left-out, results='asis'}
+min_reads <- as.numeric(settings$min_sample_reads)
+dropped   <- setdiff(screened$run, all_samples$run)
+filtered  <- setdiff(unique(all_samples$run), run_scores$run)
+
+if (length(dropped) + length(filtered) == 0) {
+    cat("All screened runs were compared.\n\n")
+} else {
+    # Same rule as filter_runs.py: enough reads, and at least half of what the sample keeps in its best run
+    best_kept <- all_samples |>
+        filter(nreads > min_reads) |>
+        group_by(sample) |>
+        summarise(best_kept = max(retained_reads_percent, na.rm = TRUE)) |>
+        ungroup()
+    reason <- function(id) {
+        d       <- left_join(filter(all_samples, run == id), best_kept, by = "sample")
+        few     <- d$sample[is.na(d$nreads) | d$nreads <= min_reads]
+        lost    <- setdiff(d$sample[is.na(d$retained_reads_percent) | d$retained_reads_percent < 0.5 * d$best_kept], few)
+        brief   <- function(x) if (length(x) > 5) paste0(paste(x[1:5], collapse = ", "), " and ", length(x) - 5, " more") else paste(x, collapse = ", ")
+        parts   <- c(
+            if (length(few) > 0) sprintf("%d reads or fewer: %s", as.integer(min_reads), brief(few)),
+            if (length(lost) > 0) sprintf("less than half of the reads kept in the best run: %s", brief(lost))
+        )
+        paste(parts, collapse = "; ")
+    }
+    left_out <- bind_rows(
+        tibble(Run = dropped, Reason = "Dropped during processing: a sample had no reads left, or DADA2 could not process the run (see the warnings in the log)"),
+        tibble(Run = filtered, Reason = vapply(filtered, reason, character(1)))
+    ) |> arrange(Run)
+
+    cat(sprintf("%d of %d screened runs were not compared: %d were dropped during processing, %d did not pass the read filter.\n\n",
+        nrow(left_out), length(union(screened$run, all_samples$run)), length(dropped), length(filtered)))
+    scroll_table(left_out)
+}
+```
+
+# Settings
+
+```{r settings, results='asis'}
+values <- vapply(settings, function(x) if (is.null(x)) "not set" else paste(x, collapse = ", "), character(1))
+scroll_table(data.frame(Parameter = names(values), Value = unname(values)))
+```
+
+All parameters are saved in `pipeline_info/`, and the software versions in `pipeline_info/software_versions.yml`. The tables behind this report are in `compare_runs/`.

@@ -139,7 +139,7 @@ def main():
     # output as [runID, depth] as stdout for nf process
     out = [[run, int(D)] for run in good_runs]
     print(json.dumps(out))
-    
+
     filtered_table.to_csv(args.output, index=False)
 
 

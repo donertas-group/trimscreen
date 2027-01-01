@@ -17,7 +17,7 @@ def parse_args(args=None):
     parser.add_argument("-i", "--input", nargs=4, required=True,
                         help="summary_file asv_file tax_file run_name")
 
-    parser.add_argument("-m", "--metadata", required=False, 
+    parser.add_argument("-m", "--metadata", required=False,
                         help="Metadata CSV with columns: sampleID, replicated, bio_sample")
 
     return parser.parse_args()
@@ -155,7 +155,7 @@ def process_run(summary_file, asv_file, tax_file, run, metadata):
             rank_counts = valid.groupby(rank)[sample].sum()
 
             if rank_counts.sum() > 0 and len(rank_counts) > 1:
-                sh = np.exp(diversity.alpha.shannon(rank_counts))
+                sh = np.exp(diversity.alpha.shannon(rank_counts, base=np.e))
             else:
                 sh = np.nan
 

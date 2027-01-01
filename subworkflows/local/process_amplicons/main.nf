@@ -1,0 +1,462 @@
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+//
+// MODULE & SUBWORKFLOW: Installed directly from nf-core/modules & nf-core/subworkflows
+//
+
+include { FASTQC                            } from '../../../modules/nf-core/fastqc/main'
+include { MULTIQC                           } from '../../../modules/nf-core/multiqc/main'
+
+//
+// MODULE: Installed directly from nf-core/modules
+//
+include { RENAME_RAW_DATA_FILES                      } from '../../../modules/local/amplicon/rename_raw_data_files'
+include { DADA2_ERR                                  } from '../../../modules/local/amplicon/dada2_err_modified'
+include { DADA2_DENOISING                            } from '../../../modules/local/amplicon/dada2_denoising'
+include { DADA2_RMCHIMERA                            } from '../../../modules/local/amplicon/dada2_rmchimera'
+include { DADA2_STATS                                } from '../../../modules/local/amplicon/dada2_stats_modified'
+include { DADA2_MERGE                                } from '../../../modules/local/amplicon/dada2_merge_modified'
+include { WRITE_SINGLE_STATS                         } from '../../../modules/local/amplicon/write_single_stats'
+include { MERGE_STATS as MERGE_STATS_FILTERLENASV   } from '../../../modules/local/amplicon/merge_stats_modified'
+include { FILTER_LEN as FILTER_LEN_ASV              } from '../../../modules/local/amplicon/filter_len_modified'
+include { FORMAT_TAXONOMY                           } from '../../../modules/local/amplicon/format_taxonomy'
+
+//
+// SUBWORKFLOW: Amplicon processing, adapted from nf-core/ampliseq
+//
+
+include { CUTADAPT_WORKFLOW             } from '../../../subworkflows/local/amplicon/cutadapt_workflow_modified'
+include { DADA2_PREPROCESSING           } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
+include { DADA2_PREPROCESSING as DADA2_PREPROCESSING_Q       } from '../../../subworkflows/local/amplicon/dada2_preprocessing_modified'
+include { DADA2_TAXONOMY_WF             } from '../../../subworkflows/local/amplicon/dada2_taxonomy_wf'
+
+
+//
+// FUNCTIONS
+//
+include { paramsSummaryMap       } from 'plugin/nf-schema'
+include { paramsSummaryMultiqc   } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
+include { softwareVersionsToYAML } from '../../../subworkflows/nf-core/utils_nfcore_pipeline'
+include { methodsDescriptionText } from '../../../subworkflows/local/utils_nfcore_trimscreen_pipeline'
+include { makeComplement         } from '../../../subworkflows/local/amplicon/utils_amplicon'
+
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    RUN MAIN WORKFLOW
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+workflow PROCESS_AMPLICONS {
+    take:
+    ch_samplesheet
+    ch_params
+    is_rerun // boolean: true when re-running the suggested run on all samples
+
+    main:
+    //standard ref taxonomy input from params.dada_ref_taxonomy & conf/ref_databases.config
+    ch_dada_ref_taxonomy = params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) ? Channel.fromList(params.dada_ref_databases[params.dada_ref_taxonomy]["file"]).map { file(it) } : Channel.empty()
+    val_dada_ref_taxonomy = params.dada_ref_taxonomy.replace('=','_').replace('.','_')
+
+    if (params.metadata) {
+        ch_metadata = Channel.fromPath("${params.metadata}", checkIfExists: true)
+    } else { ch_metadata = Channel.empty() }
+
+    // Set non-params Variables
+    single_end = false
+
+    // During screening, runs are only compared if all samples passed every step.
+    // Otherwise only the failed samples are left out, e.g. blank controls.
+    def drop_incomplete_runs = !is_rerun && !params.skip_trim_screening
+
+    if ( params.add_quality_based_trimming && !single_end && !is_rerun) {
+        log.warn "`add_quality_based_trimming` is set to true. A run will be included where reads are truncated where median quality drops below ${params.trunc_qmin} (defined by `--trunc_qmin`) but at least a fraction of ${params.trunc_rmin} (defined by `--trunc_rmin`) of the reads will be retained.\nThe chosen cutoffs do not account for required overlap for merging, therefore DADA2 might have poor merging efficiency or even fail.\n"
+    }
+
+    //use custom taxlevels from --dada_assign_taxlevels or database specific taxlevels if specified in conf/ref_databases.config
+    if ( params.dada_ref_taxonomy ) {
+        taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" :
+            params.dada_ref_databases.containsKey(params.dada_ref_taxonomy) && params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] ? params.dada_ref_databases[params.dada_ref_taxonomy]["taxlevels"] : ""
+    } else { taxlevels = params.dada_assign_taxlevels ? "${params.dada_assign_taxlevels}" : "" }
+
+    // channel for reads under quality-based trimming
+    ch_filt_reads_q = Channel.empty()
+
+    //
+    // Create input channels
+    //
+    ch_versions = Channel.empty()
+    ch_multiqc_files = Channel.empty()
+
+
+    ch_input_reads = ch_samplesheet
+        .map{ meta, readfw, readrv ->
+            meta.single_end = single_end.toBoolean()
+            return [meta, [readfw, readrv]]
+        }
+
+    //
+    // Add primer info to sequencing files
+    //
+    // single region (simplified by disabling multiple region analysis)
+    ch_input_reads
+        .map{ info, reads ->
+            def meta = info +
+                [region: null, region_length: null] +
+                [fw_primer: params.FW_primer, rv_primer: params.RV_primer] +
+                [fw_primer_revcomp: params.FW_primer ? makeComplement(params.FW_primer.reverse()) : null] +
+                [rv_primer_revcomp: params.RV_primer ? makeComplement(params.RV_primer.reverse()) : null]
+            return [ meta, reads ] }
+        .set { ch_input_reads }
+
+    //Filter empty files
+    ch_input_reads.dump(tag:'ch_input_reads')
+        .branch {
+            failed: it[0].single_end ? it[1].countFastq() < params.min_read_counts : it[1][0].countFastq() < params.min_read_counts || it[1][1].countFastq() < params.min_read_counts
+            passed: true
+        }
+        .set { ch_reads_result }
+
+    ch_reads_result.passed.set { ch_reads }
+
+    ch_reads_result.failed
+        .map { meta, reads -> [ meta.id ] }
+        .collect()
+        .subscribe {
+            def samples = it.join("\n")
+            if (params.ignore_empty_input_files) {
+                log.warn "At least one input file for the following sample(s) had too few reads (<$params.min_read_counts):\n$samples\nThe threshold can be adjusted with `--min_read_counts`. Ignoring failed samples and continue!\n"
+            } else {
+                error("At least one input file for the following sample(s) had too few reads (<$params.min_read_counts):\n$samples\nEither remove those samples, adjust the threshold with `--min_read_counts`, or ignore that samples using `--ignore_empty_input_files`.")
+            }
+        }
+
+    ch_reads.dump(tag: 'ch_reads')
+
+    //
+    // MODULE: Rename files
+    //
+
+    RENAME_RAW_DATA_FILES ( ch_reads )
+    ch_versions = ch_versions.mix(RENAME_RAW_DATA_FILES.out.versions.first())
+
+    //
+    // MODULE: Run FastQC
+    //
+    if (!params.skip_fastqc) {
+        FASTQC ( RENAME_RAW_DATA_FILES.out.fastq )
+        ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.collect{it[1]})
+        ch_versions = ch_versions.mix(FASTQC.out.versions.first())
+    }
+
+    //
+    // MODULE: Cutadapt
+    //
+    if (!params.skip_cutadapt) {
+        CUTADAPT_WORKFLOW (
+            RENAME_RAW_DATA_FILES.out.fastq,
+            false, //replacing params.illumina_pe_its,
+            false //replacing params.double_primer
+        ).reads.set { ch_trimmed_reads }
+
+        ch_multiqc_files = ch_multiqc_files.mix(CUTADAPT_WORKFLOW.out.logs.collect{it[1]})
+        ch_versions = ch_versions.mix(CUTADAPT_WORKFLOW.out.versions)
+    } else {
+        ch_trimmed_reads = RENAME_RAW_DATA_FILES.out.fastq
+    }
+
+    // Add truncation values as params for later screening
+    ch_trimmed_reads
+        .combine(ch_params)
+        .map { meta, reads, run, trunclenf, trunclenr, run_type ->
+                def new_meta = meta + [ sample: meta.id, id: "${meta.id}.${run}", run: run,
+                                        trunclenf: trunclenf, trunclenr: trunclenr, run_type: run_type]
+                tuple(new_meta, reads)}
+        .set{ ch_trimmed_w_meta }
+
+    //
+    // SUBWORKFLOW: Read preprocessing & QC plotting with DADA2
+    //
+    DADA2_PREPROCESSING (
+        ch_trimmed_w_meta,
+        false, // replacing single_end
+        false, // replacing find_truncation_values
+        drop_incomplete_runs
+    ).reads.set { ch_filt_reads }
+    ch_filt_logs = DADA2_PREPROCESSING.out.logs
+
+
+    // When including quality based trimming
+
+    if (params.add_quality_based_trimming && !is_rerun) { // screening only; if suggested, it is re-run with its fixed lengths
+        ch_trimmed_reads
+            .map { meta, reads ->
+            def new_meta = meta + [ sample: meta.id, run: "run_qualitybased", run_type: "quality_based"]
+            tuple(new_meta, reads)}
+            .set{ ch_trimmed_w_qparams }
+
+        DADA2_PREPROCESSING_Q (
+            ch_trimmed_w_qparams,
+            false, // replacing single_end
+            params.add_quality_based_trimming, // replacing find_truncation_values
+            drop_incomplete_runs
+        ).reads.set { ch_filt_reads_q }
+
+        // Leave the quality-based run out if a screened run has the same lengths, as both would give the same results
+        ch_filt_reads_q_new = ch_filt_reads_q
+            .combine( ch_params.map { run, trunclenf, trunclenr, run_type -> run }.toList().map { runs -> [runs] } )
+            .filter { meta, reads, runs -> !(meta.run in runs) }
+            .map { meta, reads, runs -> [meta, reads] }
+
+        ch_filt_reads = ch_filt_reads.mix(ch_filt_reads_q_new)
+        ch_filt_logs = ch_filt_logs.mix(DADA2_PREPROCESSING_Q.out.logs)
+    }
+
+    ch_versions = ch_versions.mix(DADA2_PREPROCESSING.out.versions)
+
+    //
+    // MODULES: ASV generation with DADA2
+    //
+    //run error model
+    DADA2_ERR ( ch_filt_reads )
+
+
+// Filter out the failed error models BEFORE joining with reads
+    DADA2_ERR.out.errormodel
+        .branch { meta, rds, status ->
+            // status is written by DADA2_ERR; anything but 'passed' counts as failed
+            passed: status.text.trim() == "passed"
+                return [meta, rds]
+            failed: true
+                return [meta, rds]
+        }
+        .set { ch_err_branched }
+
+    // Log the failed runs
+    ch_err_branched.failed
+        .map { meta, rds -> meta.run }
+        .collect()
+        .subscribe {
+            if (it) {
+                log.warn "The following runs failed DADA2_ERR and will be skipped: \n${it.join('\n')}"
+            }
+        }
+
+    // IMPORTANT: Join only the PASSED error models
+    ch_filt_reads
+        .join( ch_err_branched.passed )
+        .set { ch_derep_errormodel }
+
+    // Now DADA2_DENOISING only receives valid matrices
+    DADA2_DENOISING ( ch_derep_errormodel )
+
+
+    ch_versions = ch_versions.mix(DADA2_DENOISING.out.versions)
+
+    DADA2_DENOISING.out.seqtab
+        .branch { meta, rds, status ->
+            // status is written by DADA2_DENOISING; anything but 'passed' counts as failed
+            passed: status.text.trim() == "passed"
+                return [meta, rds]
+            failed: true
+                return [meta, rds]
+        }
+        .set { ch_denoised_seqtab }
+
+    ch_denoised_seqtab.failed
+        .map { meta, rds -> [ meta.id ] }
+        .collect()
+        .subscribe {
+            def samples = it.join("\n")
+            log.warn "$samples yield(s) empty output files and will be ignored. \n"
+        }
+
+
+    //group by sequencing run & group by meta
+    DADA2_RMCHIMERA ( ch_denoised_seqtab.passed )
+    ch_filt_logs
+        .join( DADA2_DENOISING.out.denoised )
+        .join( DADA2_DENOISING.out.mergers )
+        .join( DADA2_RMCHIMERA.out.rds )
+        .set { ch_track_numbers }
+
+    ch_versions = ch_versions.mix(DADA2_RMCHIMERA.out.versions)
+    DADA2_STATS ( ch_track_numbers )
+    ch_versions = ch_versions.mix(DADA2_STATS.out.versions)
+
+
+    // modified: process each run separately
+    // join by meta, so that each run gets its own statistics regardless of the order in which runs finish
+    DADA2_MERGE ( DADA2_STATS.out.stats.join( DADA2_RMCHIMERA.out.rds ) )
+
+    ch_versions = ch_versions.mix(DADA2_MERGE.out.versions)
+
+    WRITE_SINGLE_STATS (DADA2_MERGE.out.dada2stats)
+    ch_stats = DADA2_MERGE.out.dada2stats
+
+    ch_dada2_fasta = DADA2_MERGE.out.fasta
+    ch_dada2_asv = DADA2_MERGE.out.asv
+
+    ch_unfiltered_fasta = ch_dada2_fasta
+
+    //
+    // Modules : amplicon length filtering
+    //
+    if ( (params.min_len_asv || params.max_len_asv)) {
+        FILTER_LEN_ASV ( ch_dada2_fasta.combine(ch_dada2_asv.ifEmpty( [] ),by:0 )) // combine the two channels as they both contain meta now
+        ch_versions = ch_versions.mix(FILTER_LEN_ASV.out.versions)
+        MERGE_STATS_FILTERLENASV ( ch_stats.join( FILTER_LEN_ASV.out.stats ) )
+        ch_stats = MERGE_STATS_FILTERLENASV.out.tsv
+        ch_dada2_fasta = FILTER_LEN_ASV.out.fasta
+        ch_dada2_asv = FILTER_LEN_ASV.out.asv
+        // Make sure that not all sequences were removed. Modified: report by run
+
+        ch_dada2_fasta = ch_dada2_fasta.filter { meta, file ->
+            if (file.countLines() == 0) {
+                log.warn "ASV length filtering activated by '--min_len_asv' or '--max_len_asv' removed all ASVs for ${meta.run}. This run is dropped. Please adjust settings."
+                return false   // drop this tuple
+            }
+            return true        // keep it
+        }
+    }
+
+    // Drop runs in which a sample has no reads left after denoising, merging, chimera removal or length filtering
+    if (drop_incomplete_runs) {
+        ch_stats = ch_stats.filter { meta, stats ->
+            def failed = stats.splitCsv(header: true, sep: '\t')
+                .findAll { row ->
+                    def reads = row.containsKey('lenfilter_output') ? row.lenfilter_output : row.nonchim
+                    !reads?.isNumber() || reads.toDouble() < params.min_read_counts
+                }
+                .collect { row -> row.sample }
+            if (failed) {
+                log.warn "${meta.run} is dropped, as these samples had too few reads (<$params.min_read_counts) after DADA2 or ASV length filtering: ${failed.join(', ')}"
+            }
+            return !failed
+        }
+        ch_dada2_fasta = ch_dada2_fasta.join( ch_stats.map { meta, stats -> [meta] } )
+    }
+
+    ch_fasta = ch_dada2_fasta
+
+
+    //
+    // SUBWORKFLOW / MODULES : Taxonomic classification with DADA2, SINTAX and/or QIIME2
+    //
+
+    //DADA2
+    FORMAT_TAXONOMY ( ch_dada_ref_taxonomy.collect(), val_dada_ref_taxonomy )
+
+    ch_versions = ch_versions.mix(FORMAT_TAXONOMY.out.versions)
+    ch_assigntax = FORMAT_TAXONOMY.out.assigntax
+    ch_addspecies = FORMAT_TAXONOMY.out.addspecies
+
+    DADA2_TAXONOMY_WF (
+        ch_assigntax,
+        ch_addspecies,
+        val_dada_ref_taxonomy,
+        ch_fasta,
+        taxlevels
+    ).tax.set { ch_dada2_tax }
+    ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)
+
+
+    ch_kraken2_tax = Channel.empty()
+    ch_sintax_tax = Channel.empty()
+    ch_pplace_tax = Channel.empty()
+    ch_qiime2_tax = Channel.empty()
+
+    run_qiime2=false //temporary
+
+
+    //
+    // Collate and save software versions
+    //
+    softwareVersionsToYAML(ch_versions)
+        .collectFile(
+            storeDir: is_rerun ? "${params.outdir}/best_run/pipeline_info" : "${params.outdir}/pipeline_info",
+            name: 'software_versions.yml',
+            sort: true,
+            newLine: true
+        ).set { ch_collated_versions }
+
+    ch_multiqc_report_list = Channel.empty()
+
+    //
+    // MODULE: MultiQC
+    //
+    if (!params.skip_multiqc) {
+        ch_multiqc_config        = Channel.fromPath(
+            "$projectDir/assets/multiqc_config.yml", checkIfExists: true)
+        ch_multiqc_custom_config = params.multiqc_config ?
+            Channel.fromPath(params.multiqc_config, checkIfExists: true) :
+            Channel.empty()
+        ch_multiqc_logo          = params.multiqc_logo ?
+            Channel.fromPath(params.multiqc_logo, checkIfExists: true) :
+            Channel.empty()
+
+        summary_params      = paramsSummaryMap(
+            workflow, parameters_schema: "nextflow_schema.json")
+        ch_workflow_summary = Channel.value(paramsSummaryMultiqc(summary_params))
+
+        ch_multiqc_custom_methods_description = params.multiqc_methods_description ?
+            file(params.multiqc_methods_description, checkIfExists: true) :
+            file("$projectDir/assets/methods_description_template.yml", checkIfExists: true)
+        ch_methods_description                = Channel.value(
+            methodsDescriptionText(ch_multiqc_custom_methods_description))
+
+        ch_multiqc_files = ch_multiqc_files.mix(
+            ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
+        ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
+        ch_multiqc_files = ch_multiqc_files.mix(
+            ch_methods_description.collectFile(
+                name: 'methods_description_mqc.yaml',
+                sort: true
+            )
+        )
+
+        MULTIQC (
+            ch_multiqc_files.collect(),
+            ch_multiqc_config.toList(),
+            ch_multiqc_custom_config.toList(),
+            ch_multiqc_logo.toList(),
+            [],
+            []
+        )
+
+        ch_multiqc_report_list = MULTIQC.out.report.toList()
+    } else {
+        ch_multiqc_report_list = Channel.empty()
+    }
+
+    //
+    // Save input files in results folder
+    //
+    if ( params.input ) {
+        file("${params.outdir}/input").mkdir()
+        file("${params.input}").copyTo("${params.outdir}/input")
+    }
+    if ( params.metadata ) {
+        file("${params.outdir}/input").mkdir()
+        file("${params.metadata}").copyTo("${params.outdir}/input")
+    }
+
+    emit:
+    runs_summary   =  ch_stats
+    runs_asv_table =  ch_dada2_asv                // length-filtered if min_len_asv or max_len_asv is set
+    runs_asv_tax   =  DADA2_TAXONOMY_WF.out.tax
+    runs_asv_fasta =  ch_fasta
+    run_qtrim  = ch_filt_reads_q
+    multiqc_report =  ch_multiqc_report_list      // channel: /path/to/multiqc_report.html
+    versions       =  ch_versions                 // channel: [ path(versions.yml) ]
+}
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    THE END
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/

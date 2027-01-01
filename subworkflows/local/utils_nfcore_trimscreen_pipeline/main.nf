@@ -75,22 +75,6 @@ workflow PIPELINE_INITIALISATION {
     Channel
         .fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
         .set { ch_samplesheet }
-        /*.map {
-            meta, fastq_1, fastq_2 ->
-                if (!fastq_2) {
-                    return [ meta.id, meta + [ single_end:true ], [ fastq_1 ] ]
-                } else {
-                    return [ meta.id, meta + [ single_end:false ], [ fastq_1, fastq_2 ] ]
-                }
-        }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map {
-            meta, fastqs ->
-                return [ meta, fastqs.flatten() ]
-        }*/
 
     emit:
     samplesheet = ch_samplesheet
@@ -116,7 +100,7 @@ workflow PIPELINE_COMPLETION {
 
     main:
     summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
-    //def multiqc_reports = multiqc_report.toList()
+    def multiqc_reports = multiqc_report.toList()
 
     //
     // Completion email and summary
@@ -130,7 +114,7 @@ workflow PIPELINE_COMPLETION {
                 plaintext_email,
                 outdir,
                 monochrome_logs,
-                multiqc_reports.getVal(),
+                multiqc_reports
             )
         }
 
@@ -159,13 +143,6 @@ def validateInputParameters() {
     def errors = []
 
     //
-    // Samplesheet generation
-    //
-    if (params.generate_downstream_samplesheets && !params.generate_pipeline_samplesheets) {
-        errors << "[nf-core/detaxizer] If supplying `--generate_downstream_samplesheets`, you must also specify which pipeline to generate for with `--generate_pipeline_samplesheets`! Check input."
-    }
-
-    //
     // Input
     //
     if (!params.input) {
@@ -183,6 +160,11 @@ def validateInputParameters() {
         if (params.FW_primer || params.RV_primer) {
             log.warn "--skip_cutadapt is true, parameters --FW_primer and --RV_primer will be ignored."
         }
+    }
+
+    // The reference database is cut with the primers, also if the reads have no primers any more
+    if (params.cut_dada_ref_taxonomy && (!params.FW_primer || !params.RV_primer)) {
+        errors << "--cut_dada_ref_taxonomy needs --FW_primer and --RV_primer to cut the reference sequences to the amplicon."
     }
 
     //
@@ -204,36 +186,57 @@ def validateInputParameters() {
         errors << "--trunclenf/--trunclenr and --trunclenf_range/--trunclenr_range cannot be set at the same time."
     }
 
+    // The quality-based run needs the DADA2 quality check
+    if (params.add_quality_based_trimming && params.skip_dada_quality) {
+        errors << "--add_quality_based_trimming needs the DADA2 quality check, so it cannot be combined with --skip_dada_quality."
+    }
+
     if (params.skip_trim_screening) {
         // Run comparison requires screening
         if (!params.skip_run_comparison) {
-            errors << "skip_run_comparison is required when skip_trim_screening"
+            errors << "--skip_trim_screening also requires --skip_run_comparison."
         }
 
-        // Need fixed lengths, or quality-based trimming only
-        def qualityOnly = params.add_quality_based_trimming && !params.skip_dada2_quality
-        if (!hasTrunc && !qualityOnly) {
-            errors << "--skip_trim_screening is set without --trunclenf/--trunclenr, and quality-based trimming only is not possible " +
-                      "(requires --add_quality_based_trimming and not --skip_dada2_quality). " +
-                      "Read truncation lengths are required. Use --trunclenf and --trunclenr, or --trunclenf_range and --trunclenr_range."
+        // Need fixed lengths, the quality-based run, or both
+        if (!hasTrunc && !params.add_quality_based_trimming) {
+            errors << "--skip_trim_screening needs trimming lengths: set --trunclenf and --trunclenr (0 for no trimming), " +
+                        "or set --add_quality_based_trimming to use lengths based on read quality."
         }
-        if (!hasTrunc && qualityOnly) {
-            log.warn "No truncation lengths given: only quality-based trimming will be run."
+        if (!hasTrunc && params.add_quality_based_trimming) {
+            log.info "No trimming lengths given: only the quality-based run will be processed."
         }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range are ignored because --skip_trim_screening is set."
         }
+        if (!params.publish_all_runs) {
+            log.warn "--publish_all_runs is false: ASV tables and taxonomy will not be saved. Set it to true to keep the results when screening is skipped."
+        }
     } else {
         // Screening active (default)
+        if (!hasRange && params.marker_size_min == null) {
+            errors << "Missing required parameter: --marker_size_min (minimum size of the expected marker amplicon) is needed to choose the trimming lengths. " +
+                        "It is only optional with --trunclenf_range and --trunclenr_range, or with --skip_trim_screening."
+        }
         if (hasRange) {
             log.warn "--trunclenf_range / --trunclenr_range were given and will be used for screening; " +
-                     "--minimum_overlap and --screen_interval will be overwritten."
+                    "--minimum_overlap and --screen_interval will be overwritten."
             // TODO: validate range format here
         }
         if (hasTrunc) {
             log.warn "--trunclenf / --trunclenr are ignored because trim screening is active; " +
-                     "truncation lengths will come from screening."
+                    "truncation lengths will come from screening."
         }
+    }
+
+    //
+    // Re-run of the suggested run
+    //
+    if (params.rerun_best_run && params.skip_run_comparison) {
+        log.warn "--rerun_best_run is ignored because --skip_run_comparison is set: no run is suggested."
+    }
+    if (!params.rerun_best_run && !params.skip_run_comparison) {
+        log.info "The suggested run will be reported in compare_runs/report.txt, but not re-run on all samples. Set `rerun_best_run: true` in a params file to do so." +
+                (params.publish_all_runs ? "" : " ASV tables and taxonomy of the screened runs are not saved, as `publish_all_runs` is false.")
     }
 
     //
@@ -290,35 +293,37 @@ def genomeExistsError() {
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def citation_text = [
-            "Tools used in the workflow included:",
-            "FastQC (Andrews 2010),",
-            "MultiQC (Ewels et al. 2016)",
-            params["classification_bbduk"] ? "BBMap (Bushnell B. 2022)," : "",
-            params["validation_blastn"] ? "BLAST (Altschul et al. 1990)," : "",
-            params["validation_blastn"] | params["enable_filter"] | params["classification_bbduk"] ? "seqkit (Shen et al. 2016)," : "",
-             "."
-        ].join(' ').trim()
+    // Only tools that are used with the current parameters
+    def bbduk = params.enable_filter && params.classification_bbduk
+    def blastn = params.enable_filter && params.validation_blastn
+    def tools = [
+            params.skip_fastqc ? "" : "FastQC (Andrews 2010)",
+            bbduk ? "BBMap (Bushnell 2022)" : "",
+            blastn ? "BLAST (Altschul et al. 1990)" : "",
+            params.enable_filter ? "SeqKit (Shen et al. 2016)" : "",
+            params.skip_cutadapt ? "" : "Cutadapt (Martin 2011)",
+            "DADA2 (Callahan et al. 2016)",
+            "MultiQC (Ewels et al. 2016)"
+        ].findAll { tool -> tool }
 
-    return citation_text
+    return "Tools used in the workflow included: ${tools.join(', ')}."
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
-    def reference_text = [
-            "<li>Andrews S, (2010) FastQC, URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/).</li>",
-            params["classification_bbduk"] ? "<li>Bushnell, B. (2022) BBMap, URL: http://sourceforge.net/projects/bbmap/</li>" : "",
-            params["validation_blastn"] ? "<li>Altschul, S. F., Gish, W., Miller, W., Myers, E. W. & Lipman, D. J. (1990) Basic local alignment search tool. Journal of Molecular Biology 215, 403–410. doi: 10.1016/s0022-2836(05)80360-2.</li>" : "",
-            params["validation_blastn"] | params["enable_filter"] | params["classification_bbduk"] ? "<li>Shen, W., Le, S., Li, Y., & Hu, F. (2016). SeqKit: A Cross-Platform and Ultrafast Toolkit for FASTA/Q File Manipulation. In Q. Zou (Ed.), PLOS ONE (Vol. 11, Issue 10, p. e0163962). Public Library of Science (PLoS). doi: 10.1371/journal.pone.0163962</li>" : "",
-            "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
-        ].join(' ').trim()
+    // Only tools that are used with the current parameters, in alphabetical order
+    def bbduk = params.enable_filter && params.classification_bbduk
+    def blastn = params.enable_filter && params.validation_blastn
+    def references = [
+            blastn ? "<li>Altschul, S. F., Gish, W., Miller, W., Myers, E. W. & Lipman, D. J. (1990). Basic local alignment search tool. Journal of Molecular Biology, 215(3), 403–410. doi: 10.1016/s0022-2836(05)80360-2</li>" : "",
+            params.skip_fastqc ? "" : "<li>Andrews, S. (2010). FastQC. URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/</li>",
+            bbduk ? "<li>Bushnell, B. (2022). BBMap. URL: http://sourceforge.net/projects/bbmap/</li>" : "",
+            "<li>Callahan, B. J., McMurdie, P. J., Rosen, M. J., Han, A. W., Johnson, A. J. A. & Holmes, S. P. (2016). DADA2: High-resolution sample inference from Illumina amplicon data. Nature Methods, 13(7), 581–583. doi: 10.1038/nmeth.3869</li>",
+            "<li>Ewels, P., Magnusson, M., Lundin, S. & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics, 32(19), 3047–3048. doi: 10.1093/bioinformatics/btw354</li>",
+            params.skip_cutadapt ? "" : "<li>Martin, M. (2011). Cutadapt removes adapter sequences from high-throughput sequencing reads. EMBnet.journal, 17(1), 10–12. doi: 10.14806/ej.17.1.200</li>",
+            params.enable_filter ? "<li>Shen, W., Le, S., Li, Y. & Hu, F. (2016). SeqKit: A Cross-Platform and Ultrafast Toolkit for FASTA/Q File Manipulation. PLOS ONE, 11(10), e0163962. doi: 10.1371/journal.pone.0163962</li>" : ""
+        ].findAll { reference -> reference }
 
-    return reference_text
+    return references.join(' ')
 }
 
 def methodsDescriptionText(mqc_methods_yaml) {
@@ -342,12 +347,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
     // Tool references
-    meta["tool_citations"] = ""
-    meta["tool_bibliography"] = ""
-
-    meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
+    meta["tool_citations"] = toolCitationText()
     meta["tool_bibliography"] = toolBibliographyText()
-
 
     def methods_text = mqc_methods_yaml.text
 

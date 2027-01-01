@@ -20,7 +20,7 @@ def main():
     dfs = []
     for i, file in enumerate(files):
         df = pd.read_csv(file)
-        
+
         if i == 0:
             dfs.append(df)  # Keep headers in the first file
         else:

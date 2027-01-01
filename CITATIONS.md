@@ -8,6 +8,16 @@
 
 > Di Tommaso P, Chatzou M, Floden EW, Barja PP, Palumbo E, Notredame C. Nextflow enables reproducible computational workflows. Nat Biotechnol. 2017 Apr 11;35(4):316-319. doi: 10.1038/nbt.3820. PubMed PMID: 28398311.
 
+## Pipelines that trimscreen is based on
+
+- [nf-core/ampliseq](https://doi.org/10.3389/fmicb.2020.550420)
+
+> Straub D, Blackwell N, Langarica-Fuentes A, Peltzer A, Nahnsen S, Kleindienst S. Interpretations of Environmental Microbial Community Studies Are Biased by the Selected 16S rRNA (Gene) Amplicon Sequencing Pipeline. Frontiers in Microbiology. 2020;11:2652. doi: 10.3389/fmicb.2020.550420.
+
+- [nf-core/detaxizer](https://doi.org/10.1093/nargab/lqaf125)
+
+> Seidel J, Kaipf C, Straub D, Nahnsen S. nf-core/detaxizer: a benchmarking study for decontamination from human sequences. NAR Genomics and Bioinformatics. 2025;7(3):lqaf125. doi: 10.1093/nargab/lqaf125.
+
 ## Pipeline tools
 
 - [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
@@ -17,6 +27,26 @@
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
 > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+
+- [Cutadapt](https://doi.org/10.14806/ej.17.1.200)
+
+> Martin M. Cutadapt removes adapter sequences from high-throughput sequencing reads. EMBnet.journal. 2011;17(1):10-12. doi: 10.14806/ej.17.1.200.
+
+- [DADA2](https://doi.org/10.1038/nmeth.3869)
+
+> Callahan BJ, McMurdie PJ, Rosen MJ, Han AW, Johnson AJA, Holmes SP. DADA2: High-resolution sample inference from Illumina amplicon data. Nat Methods. 2016;13(7):581-583. doi: 10.1038/nmeth.3869.
+
+- [BBMap](http://sourceforge.net/projects/bbmap/) (host removal)
+
+> Bushnell B. (2022). BBMap [Online].
+
+- [BLAST](<https://doi.org/10.1016/s0022-2836(05)80360-2>) (host removal)
+
+> Altschul SF, Gish W, Miller W, Myers EW, Lipman DJ. Basic local alignment search tool. J Mol Biol. 1990;215(3):403-410. doi: 10.1016/s0022-2836(05)80360-2.
+
+- [SeqKit](https://doi.org/10.1371/journal.pone.0163962) (host removal)
+
+> Shen W, Le S, Li Y, Hu F. SeqKit: A Cross-Platform and Ultrafast Toolkit for FASTA/Q File Manipulation. PLoS One. 2016;11(10):e0163962. doi: 10.1371/journal.pone.0163962.
 
 ## Software packaging/containerisation tools
 
