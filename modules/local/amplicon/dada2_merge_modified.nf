@@ -2,11 +2,10 @@ process DADA2_MERGE {
     tag "$meta.run"
     label 'process_single'
 
-    // https://depot.galaxyproject.org/singularity/bioconductor-dada2=1.28.0--r43hf17093f_0 doesnt contain 'digest', so keep here v1.22.0
-    conda "bioconda::bioconductor-dada2=1.22.0 conda-forge::r-digest=0.6.30"
+    conda "bioconda::bioconductor-dada2=1.30.0"
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.22.0--r41h399db7b_0' :
-        'biocontainers/bioconductor-dada2:1.22.0--r41h399db7b_0' }"
+        'https://depot.galaxyproject.org/singularity/bioconductor-dada2:1.30.0--r43hf17093f_0' :
+        'biocontainers/bioconductor-dada2:1.30.0--r43hf17093f_0' }"
 
     publishDir "${params.outdir}",
         mode: params.publish_dir_mode,
@@ -35,7 +34,6 @@ process DADA2_MERGE {
     """
     #!/usr/bin/env Rscript
     suppressPackageStartupMessages(library(dada2))
-    suppressPackageStartupMessages(library(digest))
 
     #combine stats files
     for (data in sort(list.files(".", pattern = ".stats.tsv", full.names = TRUE))) {
@@ -62,8 +60,8 @@ process DADA2_MERGE {
     colnames(df) <- gsub('.filt.fastq.gz', '', colnames(df))
     colnames(df) <- gsub('\\\\.run.*', '', colnames(df)) # added this line to remove run numbers in table
     df <- data.frame(sequence = rownames(df), df, check.names=FALSE)
-    # Create an md5 sum of the sequences as ASV_ID and rearrange columns
-    df\$ASV_ID <- sapply(df\$sequence, digest, algo='md5', serialize = FALSE)
+    # Create an md5 sum of the sequences as ASV_ID and rearrange columns (cli is installed with dada2, digest is not)
+    df\$ASV_ID <- cli::hash_md5(df\$sequence)
     df <- df[,c(ncol(df),3:ncol(df)-1,1)]
 
     # file to publish
