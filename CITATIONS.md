@@ -40,7 +40,7 @@
 
 > Bushnell B. (2022). BBMap [Online].
 
-- [BLAST](https://doi.org/10.1016/s0022-2836(05)80360-2) (host removal)
+- [BLAST](<https://doi.org/10.1016/s0022-2836(05)80360-2>) (host removal)
 
 > Altschul SF, Gish W, Miller W, Myers EW, Lipman DJ. Basic local alignment search tool. J Mol Biol. 1990;215(3):403-410. doi: 10.1016/s0022-2836(05)80360-2.
 

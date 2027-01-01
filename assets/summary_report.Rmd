@@ -2,23 +2,23 @@
 title: "Trimscreen summary report"
 date: "`r format(Sys.time(), '%Y-%m-%d %H:%M')`"
 output:
-  html_document:
-    toc: true
-    toc_float: true
-    toc_depth: 2
-    theme: flatly
-    mathjax: null
-    self_contained: true
+    html_document:
+        toc: true
+        toc_float: true
+        toc_depth: 2
+        theme: flatly
+        mathjax: null
+        self_contained: true
 params:
-  run_scores: "run_scores.csv"
-  sample_scores: "sample_scores.csv"
-  all_samples: "samplerun_summaries.csv"
-  scored_samples: "scored_samples.csv"
-  scored_runs: "scored_runs.csv"
-  screened_runs: "summary_params_settings.csv"
-  report: "report.txt"
-  settings: "settings.json"
-  quality_run: ""
+    run_scores: "run_scores.csv"
+    sample_scores: "sample_scores.csv"
+    all_samples: "samplerun_summaries.csv"
+    scored_samples: "scored_samples.csv"
+    scored_runs: "scored_runs.csv"
+    screened_runs: "summary_params_settings.csv"
+    report: "report.txt"
+    settings: "settings.json"
+    quality_run: ""
 ---
 
 ```{css, echo=FALSE}

@@ -341,7 +341,6 @@ workflow PROCESS_AMPLICONS {
         ch_dada2_fasta = ch_dada2_fasta.join( ch_stats.map { meta, stats -> [meta] } )
     }
 
-    ch_full_fasta = ch_dada2_fasta
     ch_fasta = ch_dada2_fasta
 
 
@@ -361,7 +360,6 @@ workflow PROCESS_AMPLICONS {
         ch_addspecies,
         val_dada_ref_taxonomy,
         ch_fasta,
-        ch_full_fasta,
         taxlevels
     ).tax.set { ch_dada2_tax }
     ch_versions = ch_versions.mix(DADA2_TAXONOMY_WF.out.versions)

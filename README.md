@@ -69,6 +69,8 @@ publish_all_runs: false
 `validation_blastn`: whether blastn should be run.
 `fasta_bbduk` and `fasta_blastn` are the reference genome of the host.
 
+`dada_ref_taxonomy`: reference database used to classify the sequences, see [Taxonomic classification](#taxonomic-classification).
+
 Parameters required for setting trimming length screening:
 `marker_size_min`: minimum size of the expected marker amplicon. E.g. for 16s V4, expected marker size is 280 to 400 bp.
 `screen_interval`: Difference between two adjacent trimming lengths to be screened, can be set to 1 to 10.
@@ -131,6 +133,53 @@ trunclenr: 0
 ```
 
 The results are written to `runs/run_no_trimming`. Primers are still removed (unless `skip_cutadapt` is true), and reads are still filtered by quality. If many reads are lost at the filtering step, increase `max_ee` (default = 2).
+
+## Taxonomic classification
+
+The sequences of each run are classified with DADA2 against a reference database. This matters for the result of the screening: runs are compared by the percentage of reads kept and by the **diversity of genera**, so choose a database that fits your marker gene and use the same one for all runs you want to compare.
+
+### Choosing a database
+
+Set the database with `dada_ref_taxonomy`, e.g. `dada_ref_taxonomy: "silva=138.2"` (default). It is downloaded and formatted automatically. Without a version, e.g. `"silva"`, the first version in the table is used. We recommend to always give the version, so that your results stay reproducible.
+
+| Database      | Marker gene                | Versions                                                                                                               | Notes                                                                                                                                                      |
+| ------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `silva`       | 16S rRNA                   | `138.2`, `138`, `132`                                                                                                  | Default. For bacteria and archaea; use `pr2` for eukaryotes. Commercial use of `132` needs a [licence](https://www.arb-silva.de/silva-license-information) |
+| `rdp`         | 16S rRNA                   | `18`                                                                                                                   | Small, so it is fast and good for tests                                                                                                                    |
+| `gtdb`        | 16S rRNA                   | `R11-RS232`, `R10-RS226`, `R09-RS220`, `R08-RS214`, `R07-RS207`, `R06-RS202`, `R05-RS95`                               | Set `dada_taxonomy_rc: true`                                                                                                                               |
+| `sbdi-gtdb`   | 16S rRNA                   | `R11-RS232-1`, `R10-RS226-2`, `R09-RS220-2`, `R09-RS220-1`, `R08-RS214-1`, `R07-RS207-1`, `R06-RS202-3`, `R06-RS202-1` | Curated version of GTDB                                                                                                                                    |
+| `greengenes2` | 16S rRNA                   | `2024.09`                                                                                                              |                                                                                                                                                            |
+| `pr2`         | 18S rRNA                   | `5.1.0`, `5.0.0`, `4.14.0`, `4.13.0`                                                                                   | Protists and other eukaryotes                                                                                                                              |
+| `coidb`       | Cytochrome oxidase I (COI) | `221216`                                                                                                               | See the note on protein-coding genes                                                                                                                       |
+| `zehr-nifh`   | Nitrogenase (nifH)         | `2.5.0`                                                                                                                | See the note on protein-coding genes. No species level                                                                                                     |
+
+> [!NOTE]
+>
+> - `trimscreen` was developed and tested for 16S rRNA. The databases for other marker genes (`pr2`, `coidb`, `zehr-nifh`) are available, but have not been tested with real data yet. Please check your results carefully.
+> - ITS is not supported: its length varies a lot between species, so trimming all reads to a fixed length can remove some of them.
+> - Protein-coding genes (COI, nifH): sequences with stop codons, e.g. from non-functional gene copies, are not removed and can increase the diversity slightly.
+
+The databases and their citations are listed in [`conf/ref_databases.config`](conf/ref_databases.config). Please cite the database you use.
+
+### Other taxonomy parameters
+
+The defaults work for most datasets.
+
+| Parameter                       | Default       | Description                                                                                                                                                                                                                                          |
+| ------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dada_ref_taxonomy`             | `silva=138.2` | Reference database, see above                                                                                                                                                                                                                        |
+| `dada_taxonomy_rc`              | `false`       | If true, the reverse complement of each sequence is also compared with the database, and the better match is used. Set it to true for `gtdb`, or if many sequences stay unclassified because the reads are in reverse orientation                    |
+| `cut_dada_ref_taxonomy`         | `false`       | If true, the reference sequences are cut to your amplicon with `FW_primer` and `RV_primer`, which can improve the classification. References in which the primers are not found are left out. The primers are needed even if `skip_cutadapt` is true |
+| `skip_dada_addspecies`          | `true`        | If false, species are also assigned by exact matches, in the additional column `Species_exact`. This needs more memory and does not change which run is suggested                                                                                    |
+| `dada_addspecies_allowmultiple` | `false`       | Only used if `skip_dada_addspecies` is false. If true, all exactly matching species are reported, instead of only unambiguous matches                                                                                                                |
+| `dada_assign_taxlevels`         | not set       | Names of the taxonomic ranks, separated by commas. Only needed to change the names set for the database. The ranks have to match those in the database and include `Genus`                                                                           |
+
+For example, to use GTDB:
+
+```yaml
+dada_ref_taxonomy: "gtdb=R11-RS232"
+dada_taxonomy_rc: true
+```
 
 ## Quick test
 
